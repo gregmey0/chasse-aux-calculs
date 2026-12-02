@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Numéro de version fourni par GitHub Actions (numéro de compilation).
+def vc = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+
+android {
+    namespace 'fr.gregmey.chasseauxcalculs'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'fr.gregmey.chasseauxcalculs'
+        minSdk 24
+        targetSdk 34
+        versionCode vc
+        versionName "1.${vc}"
+    }
+
+    // Clé de signature fixe : chaque nouvelle version s'installe par-dessus l'ancienne sans perdre la collection.
+    signingConfigs {
+        appli {
+            storeFile file('appli.keystore')
+            storePassword 'chasse-calculs'
+            keyAlias 'appli'
+            keyPassword 'chasse-calculs'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.appli
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

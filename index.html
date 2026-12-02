@@ -245,7 +245,7 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.profiles))S={profiles:[],sound:true};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-let P=null,G=null,CV={gen:1,f:'all'},PV=0;
+let P=null,G=null,CV={gen:1,f:'all'},PV=0,SCR='';
 const fix=p=>{p.owned=p.owned||{};p.packs=p.packs||[];p.stats=p.stats||{};p.dust=p.dust||0;p.gen=p.gen||1;p.level=p.level||1;p.up=p.up||0;p.mode=p.mode||'auto';p.sets=p.sets||0;p.last=p.last||[];return p};
 S.profiles.forEach(fix);
 const cnt=p=>Object.keys(p.owned).length;
@@ -258,7 +258,7 @@ function tone(fs,dur=.12,type='sine',vol=.18,gap=.09){if(!S.sound)return;try{con
 function noise(dur=.4){if(!S.sound)return;try{const c=ac(),b=c.createBuffer(1,Math.floor(c.sampleRate*dur),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=c.createBufferSource(),g=c.createGain();g.gain.value=.25;s.buffer=b;s.connect(g).connect(c.destination);s.start()}catch(e){}}
 const SFX={ok:()=>tone([660,880],.15,'triangle'),ko:()=>tone([300,220],.2,'sine',.15,.12),tap:()=>tone([440],.05,'square',.05),rip:()=>noise(.45),flip:()=>tone([520],.08,'triangle',.12),
  rare:()=>tone([523,659,784,1047],.18,'triangle',.16,.08),leg:()=>tone([523,659,784,1047,1319,1568],.3,'triangle',.18,.1),win:()=>tone([523,659,784,1047],.25,'triangle',.16,.12),dust:()=>tone([1200,1500],.08,'sine',.1,.05)};
-function speak(t){try{if(!S.sound||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function speak(t){try{if(!S.sound)return;if(window.AndroidApp){window.AndroidApp.speak(t);return}if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 const sayExpr=s=>s.replace(/\+/g,' plus ').replace(/−/g,' moins ').replace(/×/g,' fois ').replace(/÷/g,' divisé par ').replace(/=/g,' égale ').replace(/\?/g,' combien ');
 
 /* ---------- Icônes ---------- */
@@ -360,7 +360,7 @@ function confirmBox(title,text,okLabel,fn,danger=true){modal(`<h3>${title}</h3><
 function genModal(list){const g=list[list.length-1];confetti(140);SFX.leg();const m=modal(`<h3>Génération ${g-1} complète !</h3><p>Bravo, tu as tous les Pokémon de la génération ${g-1}.<br>Les boosters contiennent maintenant les Pokémon de la <b>génération ${g}</b>.</p><button class="btn y big" id="mok">Génial !</button>`);on('#mok',closeModal)}
 
 /* ---------- Écran : joueurs ---------- */
-function scrProfiles(){P=null;G=null;
+function scrProfiles(){SCR='profiles';P=null;G=null;
  app.innerHTML=`<div class="scr"><header class="top"><h1 class="logo">Chasse aux calculs</h1><button class="ibtn" id="parent">${IC.gear}<span>Parents</span></button></header>
  <p class="sub">${S.profiles.length?'Qui joue ?':'Bienvenue ! Crée le premier joueur.'}</p>
  <div class="plist">${S.profiles.map((p,i)=>`<button class="ptile" data-i="${i}">${avatar(p)}<b>${esc(p.name)}</b><small>Niveau ${p.level} · ${plural(cnt(p),'Pokémon').replace('Pokémons','Pokémon')}</small></button>`).join('')}
@@ -378,12 +378,12 @@ function newProfile(){let col=COLORS[S.profiles.length%COLORS.length],lvl=3;
  on('#lm',()=>{if(lvl>1){lvl--;upd()}});on('#lp',()=>{if(lvl<MAXL){lvl++;upd()}});on('#mno',closeModal);
  on('#mok',()=>{const name=$('#nm').value.trim();if(!name){$('#nm').focus();return}
   const p=fix({id:Date.now(),name,color:col,level:lvl,start:lvl});S.profiles.push(p);save();closeModal();P=p;CV={gen:1,f:'all'};scrStarter()})}
-function scrStarter(){const st=[1,4,7].map(i=>PK[i-1]);
+function scrStarter(){SCR='starter';const st=[1,4,7].map(i=>PK[i-1]);
  app.innerHTML=`<div class="scr boost"><div class="stage"><h2 class="ttl">${esc(P.name)}, choisis ton premier Pokémon !</h2><div class="row" style="--n:3">${st.map((p,i)=>cardHTML(p,{flip:true,id:1,d:i*120})).join('')}</div><p class="tip">Touche la carte de ton choix</p></div></div>`;
  app.querySelectorAll('.card').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;P.owned[id]=1;P.fav=id;addLast(id);save();SFX.rare();confetti();scrHome()})}
 
 /* ---------- Écran : accueil ---------- */
-function scrHome(){G=null;const g=P.gen,list=inGen(g),have=list.filter(p=>P.owned[p.id]).length,np=P.packs.length;
+function scrHome(){SCR='home';G=null;const g=P.gen,list=inGen(g),have=list.filter(p=>P.owned[p.id]).length,np=P.packs.length;
  app.innerHTML=`<div class="scr"><header class="top"><button class="ibtn" id="back">${IC.back}<span>Joueurs</span></button><div class="dustc">${IC.dust}<b>${P.dust}</b></div></header>
  <div class="hgrid"><section class="hero">${avatar(P,'big')}<h2>${esc(P.name)}</h2><div class="lvl">Niveau ${P.level}</div>
   <div class="pips" aria-label="Progression du niveau">${P.level<MAXL?[0,1].map(i=>`<span class="${i<P.up?'on':''}">${IC.star}</span>`).join(''):''}</div>
@@ -396,7 +396,7 @@ function scrHome(){G=null;const g=P.gen,list=inGen(g),have=list.filter(p=>P.owne
 
 /* ---------- Écran : calculs ---------- */
 function startSet(){G={qs:makeSet(),i:0,ok:0,res:[],buf:'',lock:false};scrQ()}
-function scrQ(){const q=G.qs[G.i];G.buf='';G.lock=false;
+function scrQ(){SCR='quiz';const q=G.qs[G.i];G.buf='';G.lock=false;
  let ans;
  if(q.mode==='qcm'){ans=q.kind==='cmp'?`<div class="mcq cmp">${[['<','plus petit'],['=','égal'],['>','plus grand']].map(([v,l])=>`<button data-v="${v}"><b>${esc(v)}</b>${l}</button>`).join('')}</div>`
   :`<div class="mcq">${choices(q).map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`}
@@ -424,7 +424,7 @@ function next(){if(!G)return;G.i++;if(G.i>=G.qs.length)endSet();else scrQ()}
 function endSet(){const ok=G.ok,n=G.qs.length;let up=false;P.sets++;
  if(ok>=9&&P.level<MAXL){P.up++;if(P.up>=2){P.level++;P.up=0;up=true}}else if(ok<=4){if(P.level>1)P.level--;P.up=0}
  const win=ok>=7;if(win)P.packs.push(ok===n?4:3);save();scrResult(ok,win,up)}
-function scrResult(ok,win,up){const n=G.qs.length;
+function scrResult(ok,win,up){SCR='result';const n=G.qs.length;
  app.innerHTML=`<div class="scr"><div class="rbox"><div class="rl"><div class="score"><b>${ok}</b><span>/ ${n}</span></div>
  <div class="stars">${G.res.map(r=>`<span class="${r?'on':''}">${IC.star}</span>`).join('')}</div>
  ${up?`<div class="lvup"><b>Niveau ${P.level} !</b><br>Nouveaux calculs : ${esc(lvlNew(P.level))}</div>`:''}
@@ -439,7 +439,7 @@ function drawCard(slot){const t=slot==='c'?{L:.08,R:.42}:{L:.02,R:.20},x=Math.ra
  let pool=inGen(P.gen).filter(p=>p.r===r);if(!pool.length)pool=inGen(P.gen);
  const fresh=pool.filter(p=>!P.owned[p.id]);if(fresh.length&&Math.random()<.45)pool=fresh;return pick(pool)}
 function checkGen(){const out=[];while(P.gen<9&&inGen(P.gen).every(p=>P.owned[p.id])){P.gen++;out.push(P.gen)}return out}
-function scrBooster(){if(!P.packs.length)return scrHome();G=null;
+function scrBooster(){if(!P.packs.length)return scrHome();SCR='booster';G=null;
  const n=P.packs.shift();const cards=['n','n','c','c'].slice(0,n).map(s=>({p:drawCard(s)})).sort((a,b)=>ORD[a.p.r]-ORD[b.p.r]);
  let shown=P.dust;for(const c of cards){if(P.owned[c.p.id]){c.dust=RAR[c.p.r].dust;P.dust+=c.dust}else c.isNew=true;P.owned[c.p.id]=(P.owned[c.p.id]||0)+1;if(c.isNew)addLast(c.p.id)}
  const unlocked=checkGen();save();preload(cards.map(c=>c.p.id));
@@ -462,7 +462,7 @@ function scrBooster(){if(!P.packs.length)return scrHome();G=null;
   if(unlocked.length)setTimeout(()=>genModal(unlocked),300)}}
 
 /* ---------- Écran : collection ---------- */
-function scrCol(){const gens=[];for(let g=1;g<=P.gen;g++)gens.push(g);if(CV.gen>P.gen)CV.gen=P.gen;const g=CV.gen;
+function scrCol(){SCR='col';const gens=[];for(let g=1;g<=P.gen;g++)gens.push(g);if(CV.gen>P.gen)CV.gen=P.gen;const g=CV.gen;
  const hv=x=>inGen(x).filter(p=>P.owned[p.id]).length;
  const list=inGen(g).filter(p=>CV.f==='all'||(CV.f==='own'?P.owned[p.id]:!P.owned[p.id]));
  const cell=p=>{const o=P.owned[p.id],cost=RAR[p.r].cost,can=!o&&P.dust>=cost;
@@ -495,7 +495,7 @@ function parentGate(){const a=R(12,19),b=R(3,9);
  const go=()=>{if(+$('#pg').value===a*b){closeModal();PV=0;scrParent()}else{$('#pg').value='';$('#pg').placeholder='Non, réessayez'}};
  on('#mno',closeModal);on('#mok',go);$('#pg').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pg')&&$('#pg').focus(),50)}
 function backupCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){return''}}
-function scrParent(){if(PV>=S.profiles.length)PV=0;const p=S.profiles[PV];
+function scrParent(){SCR='parent';if(PV>=S.profiles.length)PV=0;const p=S.profiles[PV];
  const rows=p?SK.filter(s=>p.stats[s.id]).map(s=>{const[o,t]=p.stats[s.id],pc=Math.round(o/t*100);return`<tr><td>${esc(s.nom)}</td><td class="n">${s.lvl}</td><td class="n">${t}</td><td class="n ${t>=5&&pc<70?'lo':pc>=90?'hi':''}">${pc} %</td></tr>`}).join(''):'';
  app.innerHTML=`<div class="scr"><header class="top"><button class="ibtn" id="back">${IC.back}<span>Joueurs</span></button><h2 class="ttl">Zone parents</h2><span style="width:3rem"></span></header><div class="pscroll">
  <section class="panel"><h3>Réglages</h3><label class="tog"><input type="checkbox" id="snd" ${S.sound?'checked':''}> Sons et lecture à voix haute</label></section>
@@ -530,7 +530,10 @@ document.addEventListener('keydown',e=>{if(!G||G.lock||document.querySelector('.
  if(q.mode==='saisie'){if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')}
  else{const bs=[...app.querySelectorAll('.mcq button')],i=+e.key-1;if(bs[i])bs[i].click()}});
 
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!window.AndroidApp&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__back=()=>{const m=document.querySelector('.mod');if(m){const b=m.querySelector('#mok,#mno');if(b)b.click();else closeModal();return true}
+ if(SCR==='profiles')return false;if(SCR==='quiz'){$('#quit').click();return true}if(SCR==='booster'||SCR==='starter')return true;
+ if(SCR==='home'||SCR==='parent'){scrProfiles();return true}scrHome();return true};
 window.__game={get G(){return G},get P(){return P},get S(){return S}};
 scrProfiles();
 }

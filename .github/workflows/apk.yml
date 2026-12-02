@@ -1,0 +1,51 @@
+name: Appli Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Copier le jeu dans l'appli
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html manifest.webmanifest icon-192.png icon-512.png android/app/src/main/assets/
+
+      - name: Compiler l'APK
+        run: gradle -p android assembleRelease -PversionCode=${{ github.run_number }} --no-daemon --stacktrace
+
+      - name: Renommer l'APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk chasse-aux-calculs.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chasse-aux-calculs-apk
+          path: chasse-aux-calculs.apk
+
+      - name: Publier dans les releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Appli Android, version 1.${{ github.run_number }}
+          body: |
+            APK à installer sur la tablette Android.
+            Lien direct vers la dernière version : https://github.com/${{ github.repository }}/releases/latest/download/chasse-aux-calculs.apk
+          files: chasse-aux-calculs.apk
+          make_latest: true
