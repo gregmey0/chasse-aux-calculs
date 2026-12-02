@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Chasse aux calculs</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#46a6ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calculs">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux, simple, encourageant ; phrases courtes pour un enfant de 7 ans.
+   IDEA: un classeur de cartes à collectionner au milieu d'une prairie d'aventure.
+   PICTURE: le jeu lui-même : gros calcul, gros boutons, booster qui se déchire, cartes qui se retournent.
+   COLOUR: ciel bleu vif, collines vertes, jaune soleil pour l'action, violet pour la poussière, arc-en-ciel pour le légendaire.
+   LAYOUT: tablette en paysage, tout tient dans un écran, cibles tactiles larges. */
+:root{--ink:#1d2a4d;--y:#ffd23f;--yd:#d9a400;--red:#ff5964;--redd:#c9343f;--green:#2fbf71;--greend:#1f8a50;--violet:#8b5cf6;--violetd:#6a3fd1;--sh:rgba(29,42,77,.2);color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{font-size:clamp(13px,2.15vh,24px)}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;font-family:'Baloo 2',ui-rounded,'Trebuchet MS',system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#46a6ff 0%,#9fd8ff 58%,#d9f2ff 100%);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#sky,#scene{position:fixed;left:0;width:100%;z-index:0;pointer-events:none}
+#sky{top:0;height:30vh}#scene{bottom:0;height:34vh}
+#app{position:relative;z-index:1;height:100%}
+.scr{height:100%;display:flex;flex-direction:column;gap:1rem;padding:max(1rem,env(safe-area-inset-top)) max(1.4rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1.4rem,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.2rem;flex:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.btn{color:var(--ink);border:0;border-radius:1.1rem;padding:.5rem 1.5rem;min-height:3.4rem;font-weight:800;font-size:1.35rem;background:#fff;box-shadow:0 .3rem 0 var(--sh);transition:transform .08s,box-shadow .08s}
+.btn:active,.tile:active,.ptile:active,.mcq button:active,.pad button:active,.cell:active{transform:translateY(.2rem);box-shadow:0 .1rem 0 var(--sh)}
+.btn.y{background:var(--y);box-shadow:0 .3rem 0 var(--yd)}
+.btn.g{background:var(--green);color:#fff;box-shadow:0 .3rem 0 var(--greend)}
+.btn.r{background:var(--red);color:#fff;box-shadow:0 .3rem 0 var(--redd)}
+.btn.big{font-size:1.8rem;min-height:4.4rem;padding:.5rem 2.4rem;border-radius:1.4rem}
+.btn.sm{min-height:3rem;min-width:3rem;padding:0 .8rem;font-size:1.6rem}
+.btn:disabled{opacity:.45;cursor:default}
+.ibtn{display:inline-flex;align-items:center;gap:.4rem;border:0;background:rgba(255,255,255,.9);border-radius:999px;min-height:3rem;min-width:3rem;justify-content:center;padding:0 1rem;font-weight:700;font-size:1.1rem;box-shadow:0 .2rem 0 var(--sh)}
+.ibtn svg{width:1.5rem;height:1.5rem}
+.dustc{display:inline-flex;align-items:center;gap:.4rem;background:var(--violet);color:#fff;border-radius:999px;padding:.25rem 1.1rem;font-size:1.4rem;font-weight:800;box-shadow:0 .2rem 0 var(--violetd)}
+.dustc svg{width:1.3rem;height:1.3rem}.dustc.bump{animation:bump .4s}
+.ttl{margin:0;font-size:2.2rem;line-height:1.05;color:#fff;text-shadow:0 .15rem 0 rgba(29,42,77,.35);text-align:center;text-wrap:balance}
+/* Profils */
+.logo{margin:0;font-size:3rem;line-height:1;color:#fff;text-shadow:0 .2rem 0 #1d5fbf,0 .5rem 0 rgba(29,42,77,.22)}
+.sub{margin:0;font-size:1.7rem;font-weight:700;color:#fff;text-align:center;text-shadow:0 .12rem 0 rgba(29,42,77,.3)}
+.plist{flex:1;display:flex;gap:1.4rem;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center}
+.ptile{width:13rem;height:15.5rem;border:0;border-radius:1.8rem;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;box-shadow:0 .45rem 0 var(--sh)}
+.ptile b{font-size:1.7rem;line-height:1.1;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptile small{font-size:1.05rem;opacity:.7}
+.ptile.add{background:rgba(255,255,255,.35);border:.2rem dashed #fff;box-shadow:none;color:#fff}
+.ptile.add svg{width:3.4rem;height:3.4rem}
+.av{width:7rem;height:7rem;flex:none;border-radius:50%;background:var(--pc);display:grid;place-items:center;overflow:hidden;font-size:3.4rem;font-weight:800;color:#fff;border:.3rem solid #fff;box-shadow:0 .25rem 0 var(--sh)}
+.av img{width:112%;height:112%;object-fit:contain}
+.av.big{width:11rem;height:11rem;font-size:5rem}
+/* Accueil */
+.hgrid{flex:1;display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:1.4rem;min-height:0}
+.hero{background:#fff;border-radius:2rem;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.45rem;padding:1.4rem;box-shadow:0 .45rem 0 var(--sh)}
+.hero h2{margin:.3rem 0 0;font-size:2.5rem;line-height:1.05}
+.lvl{background:var(--ink);color:#fff;border-radius:999px;padding:.1rem 1.2rem;font-weight:800;font-size:1.3rem}
+.pips{display:flex;gap:.3rem;color:#d7deea}.pips svg{width:2rem;height:2rem}.pips .on{color:var(--y)}
+.hint{margin:0;font-size:1rem;opacity:.7;max-width:20rem;line-height:1.3}
+.tiles{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:1.2rem;min-height:0}
+.tile{border:0;border-radius:1.8rem;background:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:.15rem;padding:1.1rem 1.4rem;text-align:left;box-shadow:0 .45rem 0 var(--sh);position:relative;overflow:hidden}
+.tile b{font-size:1.9rem;line-height:1.05}
+.tile small{font-size:1.05rem;opacity:.78;line-height:1.25}
+.tile>svg{width:3rem;height:3rem;position:absolute;top:1rem;right:1.2rem}
+.tile.play{grid-column:1/-1;background:var(--y);box-shadow:0 .45rem 0 var(--yd)}
+.tile.play b{font-size:3.4rem}.tile.play>svg{width:5rem;height:5rem;top:50%;right:2rem;transform:translateY(-50%);color:#fff}
+.tile.dust{background:var(--violet);color:#fff;box-shadow:0 .45rem 0 var(--violetd)}
+.tile.col>svg{color:#3b82f6}
+.recent{display:flex;gap:.2rem;margin-bottom:auto;flex-wrap:wrap;max-width:calc(100% - 3.4rem)}.recent img{width:4.4rem;height:4.4rem;object-fit:contain;image-rendering:pixelated;transform:scale(1.35)}
+.tile.packt{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.2rem;color:#fff;background:linear-gradient(110deg,#ff5964,#ffb02e 50%,#8b5cf6);box-shadow:0 .45rem 0 #8a3a9e;animation:pulse 1.6s ease-in-out infinite}
+.tile.packt .pmini{width:3.6rem;flex:none}.tile.packt b{font-size:2.2rem;text-shadow:0 .12rem 0 rgba(0,0,0,.2)}
+.bar{display:block;width:100%;height:.8rem;background:#e7eefb;border-radius:999px;overflow:hidden;margin-top:.3rem}.bar i{display:block;height:100%;background:var(--green);border-radius:999px;min-width:.8rem}
+/* Calculs */
+.dots{display:flex;gap:.55rem;flex-wrap:wrap;justify-content:center}.dots i{width:1.3rem;height:1.3rem;border-radius:50%;background:rgba(255,255,255,.5)}
+.dots i.g{background:var(--green)}.dots i.b{background:var(--red)}.dots i.cur{background:#fff;box-shadow:0 0 0 .25rem rgba(255,255,255,.45)}
+.qgrid{flex:1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:1.4rem;min-height:0}
+.qcard{background:#fff;border-radius:2rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;box-shadow:0 .45rem 0 var(--sh);border:.35rem solid transparent;transition:border-color .2s;text-align:center;gap:1rem}
+.qcard.good{border-color:var(--green)}.qcard.bad{border-color:var(--red);animation:shake .4s}
+.qn{font-size:1.15rem;font-weight:700;opacity:.5}
+.qtxt{font-size:clamp(3rem,10vh,6.2rem);font-weight:800;line-height:1.15;white-space:nowrap}
+.qs{display:block;font-size:.5em;font-weight:700;line-height:1.2}
+.qcard.word .qtxt{white-space:normal;font-size:2.1rem;line-height:1.35;font-weight:700;max-width:30rem;text-wrap:balance}
+.qbox{display:inline-grid;place-items:center;min-width:1.25em;padding:0 .12em;height:1.12em;border-radius:.2em;background:#eef3ff;border:.07em dashed #7a93c7;color:#7a93c7;vertical-align:middle;line-height:1}
+.qbox.fill{border-style:solid;color:#fff;background:var(--green);border-color:var(--green)}
+.fb{min-height:2.6rem;font-size:1.8rem;font-weight:800;line-height:1.2}.fb .ok{color:var(--green)}.fb b{color:var(--green)}
+.ans{display:flex;flex-direction:column;justify-content:center;gap:1rem;min-height:0}
+.mcq{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:1.1rem;height:min(100%,30rem)}
+.mcq button{border:0;border-radius:1.7rem;background:#fff;font-size:3.4rem;font-weight:800;box-shadow:0 .4rem 0 var(--sh)}
+.mcq.cmp{grid-template-columns:1fr}.mcq.cmp button{font-size:1.6rem;display:flex;align-items:center;justify-content:center;gap:1rem}.mcq.cmp b{font-size:3.4rem;width:3rem}
+.mcq button.ok{background:var(--green);color:#fff;box-shadow:0 .4rem 0 var(--greend)}
+.disp{background:#fff;border-radius:1.4rem;height:min(5.4rem,13vh);display:grid;place-items:center;font-size:3.6rem;font-weight:800;box-shadow:inset 0 .25rem 0 rgba(29,42,77,.08);flex:none}
+.disp.ok{background:var(--green);color:#fff}.disp.no{background:var(--red);color:#fff;text-decoration:line-through}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.pad button{border:0;border-radius:1.2rem;background:#fff;height:min(4.7rem,10.5vh);font-size:2.3rem;font-weight:800;box-shadow:0 .3rem 0 var(--sh);display:grid;place-items:center}
+.pad button svg{width:2.2rem;height:2.2rem}.pad .k-ok{background:var(--green);color:#fff;box-shadow:0 .3rem 0 var(--greend);font-size:1.7rem}
+.wrong{display:flex;flex-direction:column;gap:1.2rem;align-items:stretch;justify-content:center;height:100%}
+.wrong p{margin:0;text-align:center;font-size:1.4rem;font-weight:700}
+/* Résultat */
+.rbox{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem;align-items:center;background:#fff;border-radius:2.2rem;padding:2rem 2.4rem;box-shadow:0 .5rem 0 var(--sh)}
+.rl,.rr{display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center}
+.score{display:flex;align-items:baseline;gap:.6rem;line-height:.9}.score b{font-size:8rem}.score span{font-size:3rem;opacity:.5;font-weight:800}
+.stars{display:flex;gap:.25rem;color:#dfe5ef}.stars svg{width:2.3rem;height:2.3rem}.stars .on{color:var(--y)}
+.rbox h2{margin:0;font-size:2.1rem;line-height:1.15;text-wrap:balance}.rbox p{margin:0;font-size:1.3rem;opacity:.8}
+.lvup{background:var(--ink);color:#fff;border-radius:1.2rem;padding:.6rem 1.2rem;font-size:1.25rem;font-weight:700;line-height:1.3}
+.lvup b{color:var(--y);font-size:1.5rem}
+.mrow{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}.mrow.left{justify-content:flex-start}
+/* Booster */
+.scr.boost{background:radial-gradient(circle at 50% 42%,#4a35a8 0%,#1f1752 55%,#0d0a26 100%);color:#fff}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;min-height:0}
+.pack{border:0;background:none;padding:0;width:min(16rem,32vh);filter:drop-shadow(0 1.2rem 1.4rem rgba(0,0,0,.45))}
+.pack svg{width:100%;height:auto;display:block;overflow:visible}
+.pack.idle{animation:float 2.4s ease-in-out infinite}.pack.shake{animation:shake .35s}
+.pack.gone{animation:packout .55s forwards}
+.ptop{transition:transform .6s cubic-bezier(.2,.8,.3,1),opacity .6s;transform-box:fill-box;transform-origin:10% 100%}
+.pack.torn .ptop{transform:translate(30px,-150px) rotate(-32deg);opacity:0}
+.pack.torn .tline{opacity:0}
+.sheen{animation:sheen 2.6s ease-in-out infinite}
+.tip{margin:0;font-size:1.5rem;font-weight:700;opacity:.9;text-align:center}
+.row{padding-bottom:3.2rem;display:flex;gap:1.6rem;justify-content:center;align-items:flex-start;--cw:min(15rem,calc((92vw - (var(--n) - 1) * 1.6rem) / var(--n)),35vh)}
+.card{width:var(--cw);aspect-ratio:5/7;border:0;padding:0;background:none;perspective:1400px;position:relative;flex:none;animation:dealin .55s cubic-bezier(.2,1.2,.4,1) backwards;animation-delay:var(--d,0s);color:var(--ink)}
+.cin{position:absolute;inset:0;transition:transform .65s cubic-bezier(.3,1.25,.5,1);transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.card.flip .cin{transform:rotateY(180deg)}
+.cback,.cface{position:absolute;inset:0;border-radius:calc(var(--cw)/14);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 .6rem 1.2rem rgba(0,0,0,.35)}
+.cback{display:grid;place-items:center;border:calc(var(--cw)/28) solid #fff;background:radial-gradient(circle,#3d7bff 0 30%,transparent 31%),repeating-radial-gradient(circle,#2456c9 0 .6rem,#2b63dc .6rem 1.2rem)}
+.cback .emb{width:56%}
+.cface{transform:rotateY(180deg);background:#fff;border:calc(var(--cw)/22) solid var(--rc);display:flex;flex-direction:column;padding:calc(var(--cw)/24)}
+.r-C{--rc:#b4c0d3;--rt:#6b7a93;--rbg:linear-gradient(160deg,#f6f8fc,#dde5f1)}
+.r-R{--rc:#3b82f6;--rt:#2563eb;--rbg:radial-gradient(circle at 50% 42%,#f0f6ff,#9cc2ff)}
+.r-L{--rc:#f5b400;--rt:#b7791f;--rbg:linear-gradient(135deg,#ffd1dc,#ffe9b0,#d6f5c8,#c9e7ff,#e3d1ff)}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:.3rem;font-size:calc(var(--cw)/10.5);line-height:1.1}
+.ch b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch i{font-style:normal;opacity:.55;font-size:.75em;flex:none}
+.cart{flex:1;border-radius:calc(var(--cw)/22);background:var(--rbg);display:grid;place-items:center;overflow:hidden;margin:calc(var(--cw)/30) 0;position:relative}
+.cart img{width:94%;height:94%;object-fit:contain;filter:drop-shadow(0 .35rem .3rem rgba(0,0,0,.22))}
+.cart img.err{opacity:0}
+.cart img.sil{filter:brightness(0);opacity:.5}
+.cr{text-align:center;font-weight:800;font-size:calc(var(--cw)/12);color:var(--rt);line-height:1.1}
+.r-R .cart::after,.r-L .cart::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 47%,transparent 60%);background-size:260% 100%;animation:holo 3s linear infinite}
+.r-L .cface{border-color:transparent;background:linear-gradient(#fff,#fff) padding-box,conic-gradient(#ff5964,#ffd23f,#2fbf71,#46a6ff,#8b5cf6,#ff5964) border-box}
+.card.hint-L:not(.flip) .cback{animation:glowL 1.2s ease-in-out infinite}
+.card.hint-R:not(.flip) .cback{box-shadow:0 0 1.4rem .2rem rgba(120,170,255,.7)}
+.badge{position:absolute;left:50%;bottom:-2.9rem;transform:translateX(-50%) scale(0);font-size:1.25rem;font-weight:800;padding:.15rem 1rem;border-radius:999px;white-space:nowrap;transition:transform .35s cubic-bezier(.3,1.6,.5,1);display:flex;align-items:center;gap:.3rem}
+.badge svg{width:1.1rem;height:1.1rem}
+.badge.show{transform:translateX(-50%) scale(1)}.badge.new{background:var(--y);color:var(--ink)}.badge.dup{background:var(--violet);color:#fff}
+.after{min-height:4.4rem;display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1.6rem}
+/* Collection */
+.ctools{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;flex:none}
+.gtabs,.filt{display:flex;gap:.5rem;flex-wrap:wrap}
+.chip{border:0;border-radius:999px;background:rgba(255,255,255,.8);padding:.2rem 1rem;min-height:2.9rem;font-weight:800;font-size:1.1rem;display:inline-flex;align-items:center;gap:.35rem}
+.chip small{font-weight:700;opacity:.6}.chip.on{background:var(--ink);color:#fff}.chip.on small{opacity:.8}
+.chip.lock{opacity:.6}.chip.lock svg{width:1rem;height:1rem}
+.grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(7.2rem,1fr));gap:.7rem;align-content:start;background:rgba(255,255,255,.35);border-radius:1.4rem;padding:.9rem;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.cell{border:0;border-radius:1.1rem;background:#fff;display:flex;flex-direction:column;align-items:center;padding:.3rem .3rem .45rem;position:relative;box-shadow:0 .25rem 0 var(--sh);border-bottom:.3rem solid var(--rc)}
+.cell img{width:5.2rem;height:5.2rem;object-fit:contain;image-rendering:pixelated;transform:scale(1.3)}
+.cell b{font-size:.95rem;line-height:1.1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.cell i{font-style:normal;font-size:.8rem;opacity:.55}
+.cell em{position:absolute;top:.3rem;right:.35rem;font-style:normal;font-size:.85rem;font-weight:800;background:var(--ink);color:#fff;border-radius:999px;padding:0 .45rem;display:flex;align-items:center;gap:.15rem}
+.cell em svg{width:.75rem;height:.75rem}.cell em.can{background:var(--violet)}
+.cell.miss{background:rgba(255,255,255,.62)}.cell.miss.can{box-shadow:0 0 0 .2rem var(--violet),0 .25rem 0 var(--sh)}
+.sil{filter:brightness(0);opacity:.3}
+/* Fenêtres */
+.mod{position:fixed;inset:0;z-index:30;background:rgba(13,10,38,.62);display:grid;place-items:center;padding:1rem;animation:fade .2s}
+.mbox{background:#fff;border-radius:2rem;padding:1.6rem 2rem;max-width:min(52rem,94vw);max-height:94vh;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:1rem;text-align:center;box-shadow:0 1rem 3rem rgba(0,0,0,.3)}
+.mbox h3{margin:0;font-size:2rem;line-height:1.1;text-wrap:balance}.mbox p{margin:0;font-size:1.2rem;line-height:1.35}
+.mod.dark .mbox{background:#1f1752;color:#fff}
+.detail{display:flex;gap:2rem;align-items:center;text-align:left}.detail .info{display:flex;flex-direction:column;gap:.7rem;align-items:flex-start}
+.detail .row{--cw:min(15rem,30vh)}
+.rtag{display:inline-block;border-radius:999px;padding:.1rem .9rem;font-weight:800;color:#fff;background:var(--rc)}.r-L .rtag,.rtag.r-L{background:linear-gradient(90deg,#ff5964,#ffb02e,#8b5cf6)}
+input,textarea{font:inherit;font-size:1.25rem;padding:.6rem 1rem;border-radius:1rem;border:.15rem solid #c9d6ee;width:100%;color:var(--ink);background:#fff;user-select:text;-webkit-user-select:text}
+textarea{font-size:.95rem;resize:vertical}
+.sw{display:flex;gap:.7rem}.swc{width:3rem;height:3rem;border-radius:50%;border:.25rem solid #fff;box-shadow:0 0 0 .15rem #c9d6ee}.swc.on{box-shadow:0 0 0 .25rem var(--ink)}
+.step{display:flex;align-items:center;gap:.9rem}.step b{font-size:2rem;min-width:2rem;text-align:center}
+.prow{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:.4rem 1rem;align-items:center;text-align:left;width:100%}
+.prow>span{font-weight:800;font-size:1.2rem}.prow small{grid-column:2;font-size:1rem;opacity:.7;line-height:1.3}
+/* Parents */
+.pscroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:1.2rem;padding-bottom:1rem;-webkit-overflow-scrolling:touch}
+.panel{background:#fff;border-radius:1.6rem;padding:1.3rem 1.6rem;display:flex;flex-direction:column;gap:.9rem;box-shadow:0 .35rem 0 var(--sh)}
+.panel h3{margin:0;font-size:1.6rem}.panel p{margin:0;font-size:1.1rem;line-height:1.45}
+.tog{display:flex;align-items:center;gap:.8rem;font-size:1.25rem;font-weight:700}.tog input{width:1.8rem;height:1.8rem}
+table.stat{border-collapse:collapse;width:100%;font-size:1.05rem}
+.stat th,.stat td{padding:.35rem .6rem;border-bottom:1px solid #e3e9f4;text-align:left}.stat th{font-size:.95rem;opacity:.65}
+.stat .n{text-align:right;font-variant-numeric:tabular-nums}.stat .lo{color:var(--redd);font-weight:800}.stat .hi{color:var(--greend);font-weight:800}
+/* Effets */
+.conf{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.conf i{position:absolute;top:-3vh;width:.7rem;height:1.1rem;border-radius:.15rem;animation:fall linear forwards}
+.flash{position:fixed;inset:0;background:#fff;pointer-events:none;z-index:40;animation:flash .7s forwards}
+#rot{display:none;position:fixed;inset:0;z-index:99;background:#46a6ff;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:1rem;font-size:1.6rem;font-weight:800;text-align:center;padding:2rem}
+#rot svg{width:5rem;height:5rem}
+@media (orientation:portrait) and (max-width:1000px){#rot{display:flex}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px) rotate(-2deg)}40%{transform:translateX(9px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-12px) rotate(1.5deg)}}
+@keyframes packout{to{transform:translateY(60vh) rotate(8deg);opacity:0}}
+@keyframes sheen{0%{transform:translateX(0)}55%,100%{transform:translateX(330px)}}
+@keyframes dealin{from{transform:translateY(40vh) rotate(-8deg) scale(.6);opacity:0}}
+@keyframes holo{from{background-position:130% 0}to{background-position:-130% 0}}
+@keyframes glowL{0%,100%{box-shadow:0 0 1rem .2rem #ffd23f}33%{box-shadow:0 0 2rem .5rem #ff5964}66%{box-shadow:0 0 2rem .5rem #8b5cf6}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes bump{50%{transform:scale(1.25)}}
+@keyframes fall{to{transform:translate(var(--x),108vh) rotate(760deg)}}
+@keyframes flash{from{opacity:.9}to{opacity:0}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<svg id="sky" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g fill="#fff" opacity=".85"><ellipse cx="210" cy="120" rx="110" ry="34"/><ellipse cx="270" cy="96" rx="70" ry="42"/><ellipse cx="180" cy="104" rx="50" ry="32"/><ellipse cx="1290" cy="80" rx="130" ry="36"/><ellipse cx="1350" cy="54" rx="76" ry="44"/><ellipse cx="1250" cy="62" rx="56" ry="34"/></g><g fill="#fff" opacity=".45"><ellipse cx="760" cy="170" rx="90" ry="22"/><ellipse cx="800" cy="152" rx="50" ry="26"/></g></svg>
+<svg id="scene" viewBox="0 0 1600 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 250C200 170 380 190 560 235S900 300 1100 225 1450 160 1600 210V400H0Z" fill="#9be27a"/><path d="M0 315C260 255 520 295 760 318S1200 275 1600 298V400H0Z" fill="#72cc50"/><path d="M0 365C400 340 800 372 1200 352S1500 350 1600 360V400H0Z" fill="#5bb83d"/></svg>
+<div id="app"></div>
+<div id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M3 9a9 9 0 0 0 3 9M21 15a9 9 0 0 0-3-9"/></svg>Tourne la tablette pour jouer</div>
+<script>
+{
+'use strict';
+const RAW='Bulbizarre|1|C;Herbizarre|1|C;Florizarre|1|R;Salamèche|1|C;Reptincel|1|C;Dracaufeu|1|R;Carapuce|1|C;Carabaffe|1|C;Tortank|1|R;Chenipan|1|C;Chrysacier|1|C;Papilusion|1|C;Aspicot|1|C;Coconfort|1|C;Dardargnan|1|C;Roucool|1|C;Roucoups|1|C;Roucarnage|1|C;Rattata|1|C;Rattatac|1|C;Piafabec|1|C;Rapasdepic|1|C;Abo|1|C;Arbok|1|C;Pikachu|1|C;Raichu|1|R;Sabelette|1|C;Sablaireau|1|C;Nidoran♀|1|C;Nidorina|1|C;Nidoqueen|1|R;Nidoran♂|1|C;Nidorino|1|C;Nidoking|1|R;Mélofée|1|C;Mélodelfe|1|R;Goupix|1|C;Feunard|1|R;Rondoudou|1|C;Grodoudou|1|C;Nosferapti|1|C;Nosferalto|1|C;Mystherbe|1|C;Ortide|1|C;Rafflesia|1|R;Paras|1|C;Parasect|1|C;Mimitoss|1|C;Aéromite|1|C;Taupiqueur|1|C;Triopikeur|1|C;Miaouss|1|C;Persian|1|C;Psykokwak|1|C;Akwakwak|1|R;Férosinge|1|C;Colossinge|1|C;Caninos|1|C;Arcanin|1|R;Ptitard|1|C;Têtarte|1|C;Tartard|1|R;Abra|1|C;Kadabra|1|C;Alakazam|1|R;Machoc|1|C;Machopeur|1|C;Mackogneur|1|R;Chétiflor|1|C;Boustiflor|1|C;Empiflor|1|R;Tentacool|1|C;Tentacruel|1|R;Racaillou|1|C;Gravalanch|1|C;Grolem|1|R;Ponyta|1|C;Galopa|1|R;Ramoloss|1|C;Flagadoss|1|R;Magnéti|1|C;Magnéton|1|C;Canarticho|1|C;Doduo|1|C;Dodrio|1|C;Otaria|1|C;Lamantine|1|C;Tadmorv|1|C;Grotadmorv|1|R;Kokiyas|1|C;Crustabri|1|R;Fantominus|1|C;Spectrum|1|C;Ectoplasma|1|R;Onix|1|C;Soporifik|1|C;Hypnomade|1|R;Krabby|1|C;Krabboss|1|C;Voltorbe|1|C;Électrode|1|R;Noeunoeuf|1|C;Noadkoko|1|R;Osselait|1|C;Ossatueur|1|C;Kicklee|1|C;Tygnon|1|C;Excelangue|1|C;Smogo|1|C;Smogogo|1|R;Rhinocorne|1|C;Rhinoféros|1|R;Leveinard|1|C;Saquedeneu|1|C;Kangourex|1|R;Hypotrempe|1|C;Hypocéan|1|C;Poissirène|1|C;Poissoroy|1|C;Stari|1|C;Staross|1|R;M. Mime|1|C;Insécateur|1|R;Lippoutou|1|C;Élektek|1|R;Magmar|1|R;Scarabrute|1|R;Tauros|1|R;Magicarpe|1|C;Léviator|1|R;Lokhlass|1|R;Métamorph|1|C;Évoli|1|C;Aquali|1|R;Voltali|1|R;Pyroli|1|R;Porygon|1|C;Amonita|1|C;Amonistar|1|R;Kabuto|1|C;Kabutops|1|R;Ptéra|1|R;Ronflex|1|R;Artikodin|1|L;Électhor|1|L;Sulfura|1|L;Minidraco|1|C;Draco|1|C;Dracolosse|1|R;Mewtwo|1|L;Mew|1|L;Germignon|2|C;Macronium|2|C;Méganium|2|R;Héricendre|2|C;Feurisson|2|C;Typhlosion|2|R;Kaiminus|2|C;Crocrodil|2|C;Aligatueur|2|R;Fouinette|2|C;Fouinar|2|C;Hoothoot|2|C;Noarfang|2|C;Coxy|2|C;Coxyclaque|2|C;Mimigal|2|C;Migalos|2|C;Nostenfer|2|R;Loupio|2|C;Lanturn|2|C;Pichu|2|C;Mélo|2|C;Toudoudou|2|C;Togepi|2|C;Togetic|2|C;Natu|2|C;Xatu|2|R;Wattouat|2|C;Lainergie|2|C;Pharamp|2|R;Joliflor|2|R;Marill|2|C;Azumarill|2|C;Simularbre|2|C;Tarpaud|2|R;Granivol|2|C;Floravol|2|C;Cotovol|2|C;Capumain|2|C;Tournegrin|2|C;Héliatronc|2|C;Yanma|2|C;Axoloto|2|C;Maraiste|2|C;Mentali|2|R;Noctali|2|R;Cornèbre|2|C;Roigada|2|R;Feuforêve|2|C;Zarbi|2|C;Qulbutoké|2|C;Girafarig|2|C;Pomdepik|2|C;Foretress|2|R;Insolourdo|2|C;Scorplane|2|C;Steelix|2|R;Snubbull|2|C;Granbull|2|C;Qwilfish|2|C;Cizayox|2|R;Caratroc|2|R;Scarhino|2|R;Farfuret|2|C;Teddiursa|2|C;Ursaring|2|R;Limagma|2|C;Volcaropod|2|C;Marcacrin|2|C;Cochignon|2|C;Corayon|2|C;Rémoraid|2|C;Octillery|2|R;Cadoizo|2|C;Démanta|2|R;Airmure|2|R;Malosse|2|C;Démolosse|2|R;Hyporoi|2|R;Phanpy|2|C;Donphan|2|R;Porygon2|2|R;Cerfrousse|2|R;Queulorior|2|C;Debugant|2|C;Kapoera|2|C;Lippouti|2|C;Élekid|2|C;Magby|2|C;Écrémeuh|2|R;Leuphorie|2|R;Raikou|2|L;Entei|2|L;Suicune|2|L;Embrylex|2|C;Ymphect|2|C;Tyranocif|2|R;Lugia|2|L;Ho-Oh|2|L;Celebi|2|L;Arcko|3|C;Massko|3|C;Jungko|3|R;Poussifeu|3|C;Galifeu|3|C;Braségali|3|R;Gobou|3|C;Flobio|3|C;Laggron|3|R;Medhyèna|3|C;Grahyèna|3|C;Zigzaton|3|C;Linéon|3|C;Chenipotte|3|C;Armulys|3|C;Charmillon|3|C;Blindalys|3|C;Papinox|3|C;Nénupiot|3|C;Lombre|3|C;Ludicolo|3|R;Grainipiot|3|C;Pifeuil|3|C;Tengalice|3|R;Nirondelle|3|C;Hélédelle|3|C;Goélise|3|C;Bekipan|3|C;Tarsal|3|C;Kirlia|3|C;Gardevoir|3|R;Arakdo|3|C;Maskadra|3|C;Balignon|3|C;Chapignon|3|R;Parecool|3|C;Vigoroth|3|C;Monaflèmit|3|R;Ningale|3|C;Ninjask|3|C;Munja|3|C;Chuchmur|3|C;Ramboum|3|C;Brouhabam|3|R;Makuhita|3|C;Hariyama|3|R;Azurill|3|C;Tarinor|3|C;Skitty|3|C;Delcatty|3|C;Ténéfix|3|C;Mysdibule|3|C;Galekid|3|C;Galegon|3|C;Galeking|3|R;Méditikka|3|C;Charmina|3|C;Dynavolt|3|C;Élecsprint|3|R;Posipi|3|C;Négapi|3|C;Muciole|3|C;Lumivole|3|C;Rosélia|3|C;Gloupti|3|C;Avaltout|3|R;Carvanha|3|C;Sharpedo|3|R;Wailmer|3|C;Wailord|3|R;Chamallot|3|C;Camérupt|3|R;Chartor|3|R;Spoink|3|C;Groret|3|R;Spinda|3|C;Kraknoix|3|C;Vibraninf|3|C;Libégon|3|R;Cacnea|3|C;Cacturne|3|R;Tylton|3|C;Altaria|3|R;Mangriff|3|C;Séviper|3|C;Séléroc|3|R;Solaroc|3|R;Barloche|3|C;Barbicha|3|R;Écrapince|3|C;Colhomard|3|R;Balbuto|3|C;Kaorine|3|R;Lilia|3|C;Vacilys|3|R;Anorith|3|C;Armaldo|3|R;Barpau|3|C;Milobellus|3|R;Morphéo|3|C;Kecleon|3|C;Polichombr|3|C;Branette|3|C;Skelénox|3|C;Téraclope|3|C;Tropius|3|R;Éoko|3|C;Absol|3|R;Okéoké|3|C;Stalgamin|3|C;Oniglali|3|R;Obalie|3|C;Phogleur|3|C;Kaimorse|3|R;Coquiperl|3|C;Serpang|3|R;Rosabyss|3|R;Relicanth|3|R;Lovdisc|3|C;Draby|3|C;Drackhaus|3|C;Drattak|3|R;Terhal|3|C;Métang|3|C;Métalosse|3|R;Regirock|3|L;Regice|3|L;Registeel|3|L;Latias|3|L;Latios|3|L;Kyogre|3|L;Groudon|3|L;Rayquaza|3|L;Jirachi|3|L;Deoxys|3|L;Tortipouss|4|C;Boskara|4|C;Torterra|4|R;Ouisticram|4|C;Chimpenfeu|4|C;Simiabraz|4|R;Tiplouf|4|C;Prinplouf|4|C;Pingoléon|4|R;Étourmi|4|C;Étourvol|4|C;Étouraptor|4|C;Keunotor|4|C;Castorno|4|C;Crikzik|4|C;Mélokrik|4|C;Lixy|4|C;Luxio|4|C;Luxray|4|R;Rozbouton|4|C;Roserade|4|R;Kranidos|4|C;Charkos|4|C;Dinoclier|4|C;Bastiodon|4|C;Cheniti|4|C;Cheniselle|4|C;Papilord|4|C;Apitrini|4|C;Apireine|4|C;Pachirisu|4|C;Mustébouée|4|C;Mustéflott|4|C;Ceribou|4|C;Ceriflor|4|C;Sancoki|4|C;Tritosor|4|C;Capidextre|4|C;Baudrive|4|C;Grodrive|4|C;Laporeille|4|C;Lockpin|4|C;Magirêve|4|C;Corboss|4|R;Chaglam|4|C;Chaffreux|4|C;Korillon|4|C;Moufouette|4|C;Moufflair|4|C;Archéomire|4|C;Archéodong|4|R;Manzaï|4|C;Mime Jr.|4|C;Ptiravi|4|C;Pijako|4|C;Spiritomb|4|C;Griknot|4|C;Carmache|4|C;Carchacrok|4|R;Goinfrex|4|C;Riolu|4|C;Lucario|4|R;Hippopotas|4|C;Hippodocus|4|R;Rapion|4|C;Drascore|4|R;Cradopaud|4|C;Coatox|4|C;Vortente|4|C;Écayon|4|C;Luminéon|4|C;Babimanta|4|C;Blizzi|4|C;Blizzaroi|4|C;Dimoret|4|R;Magnézone|4|R;Coudlangue|4|R;Rhinastoc|4|R;Bouldeneu|4|R;Élekable|4|R;Maganon|4|R;Togekiss|4|R;Yanmega|4|R;Phyllali|4|R;Givrali|4|R;Scorvol|4|R;Mammochon|4|R;Porygon-Z|4|R;Gallame|4|R;Tarinorme|4|R;Noctunoir|4|R;Momartik|4|C;Motisma|4|C;Créhelf|4|L;Créfollet|4|L;Créfadet|4|L;Dialga|4|L;Palkia|4|L;Heatran|4|L;Regigigas|4|L;Giratina|4|L;Cresselia|4|L;Phione|4|L;Manaphy|4|L;Darkrai|4|L;Shaymin|4|L;Arceus|4|L;Victini|5|L;Vipélierre|5|C;Lianaja|5|C;Majaspic|5|R;Gruikui|5|C;Grotichon|5|C;Roitiflam|5|R;Moustillon|5|C;Mateloutre|5|C;Clamiral|5|R;Ratentif|5|C;Miradar|5|C;Ponchiot|5|C;Ponchien|5|C;Mastouffe|5|R;Chacripan|5|C;Léopardus|5|C;Feuillajou|5|C;Feuiloutan|5|R;Flamajou|5|C;Flamoutan|5|R;Flotajou|5|C;Flotoutan|5|R;Munna|5|C;Mushana|5|R;Poichigeon|5|C;Colombeau|5|C;Déflaisan|5|R;Zébibron|5|C;Zéblitz|5|R;Nodulithe|5|C;Géolithe|5|C;Gigalithe|5|R;Chovsourir|5|C;Rhinolove|5|C;Rototaupe|5|C;Minotaupe|5|R;Nanméouïe|5|C;Charpenti|5|C;Ouvrifier|5|C;Bétochef|5|R;Tritonde|5|C;Batracné|5|C;Crapustule|5|R;Judokrak|5|C;Karaclée|5|C;Larveyette|5|C;Couverdure|5|C;Manternel|5|R;Venipatte|5|C;Scobolide|5|C;Brutapode|5|R;Doudouvet|5|C;Farfaduvet|5|C;Chlorobule|5|C;Fragilady|5|C;Bargantua|5|C;Mascaïman|5|C;Escroco|5|C;Crocorible|5|R;Darumarond|5|C;Darumacho|5|C;Maracachi|5|C;Crabicoque|5|C;Crabaraque|5|R;Baggiguane|5|C;Baggaïd|5|R;Cryptéro|5|R;Tutafeh|5|C;Tutankafer|5|C;Carapagos|5|C;Mégapagos|5|R;Arkéapti|5|C;Aéroptéryx|5|R;Miamiasme|5|C;Miasmax|5|C;Zorua|5|C;Zoroark|5|R;Chinchidou|5|C;Pashmilla|5|C;Scrutella|5|C;Mesmérella|5|C;Sidérella|5|R;Nucléos|5|C;Méios|5|C;Symbios|5|R;Couaneton|5|C;Lakmécygne|5|C;Sorbébé|5|C;Sorboul|5|C;Sorbouboul|5|R;Vivaldaim|5|C;Haydaim|5|C;Emolga|5|C;Carabing|5|C;Lançargot|5|R;Trompignon|5|C;Gaulet|5|C;Viskuse|5|C;Moyade|5|C;Mamanbo|5|C;Statitik|5|C;Mygavolt|5|C;Grindur|5|C;Noacier|5|R;Tic|5|C;Clic|5|C;Cliticlic|5|R;Anchwatt|5|C;Lampéroie|5|C;Ohmassacre|5|R;Lewsor|5|C;Neitram|5|R;Funécire|5|C;Mélancolux|5|C;Lugulabre|5|R;Coupenotte|5|C;Incisache|5|C;Tranchodon|5|R;Polarhume|5|C;Polagriffe|5|R;Hexagel|5|R;Escargaume|5|C;Limaspeed|5|R;Limonde|5|C;Kungfouine|5|C;Shaofouine|5|R;Drakkarmin|5|R;Gringolem|5|C;Golemastoc|5|C;Scalpion|5|C;Scalproie|5|R;Frison|5|R;Furaiglon|5|C;Gueriaigle|5|R;Vostourno|5|C;Vaututrice|5|R;Aflamanoir|5|C;Fermite|5|C;Solochi|5|C;Diamat|5|C;Trioxhydre|5|R;Pyronille|5|C;Pyrax|5|R;Cobaltium|5|L;Terrakium|5|L;Viridium|5|L;Boréas|5|L;Fulguris|5|L;Reshiram|5|L;Zekrom|5|L;Démétéros|5|L;Kyurem|5|L;Keldeo|5|L;Meloetta|5|L;Genesect|5|L;Marisson|6|C;Boguérisse|6|C;Blindépique|6|R;Feunnec|6|C;Roussil|6|C;Goupelin|6|R;Grenousse|6|C;Croâporal|6|C;Amphinobi|6|R;Sapereau|6|C;Excavarenne|6|C;Passerouge|6|C;Braisillon|6|C;Flambusard|6|R;Lépidonille|6|C;Pérégrain|6|C;Prismillon|6|C;Hélionceau|6|C;Némélios|6|R;Flabébé|6|C;Floette|6|C;Florges|6|R;Cabriolaine|6|C;Chevroum|6|R;Pandespiègle|6|C;Pandarbare|6|R;Couafarel|6|C;Psystigri|6|C;Mistigrix|6|C;Monorpale|6|C;Dimoclès|6|C;Exagide|6|R;Fluvetin|6|C;Cocotine|6|C;Sucroquin|6|C;Cupcanaille|6|C;Sepiatop|6|C;Sepiatroce|6|C;Opermine|6|C;Golgopathe|6|R;Venalgue|6|C;Kravarech|6|C;Flingouste|6|C;Gamblast|6|R;Galvaran|6|C;Iguolta|6|C;Ptyranidur|6|C;Rexillius|6|R;Amagara|6|C;Dragmara|6|R;Nymphali|6|R;Brutalibré|6|R;Dedenne|6|C;Strassie|6|R;Mucuscule|6|C;Colimucus|6|C;Muplodocus|6|R;Trousselin|6|C;Brocélôme|6|C;Desséliande|6|C;Pitrouille|6|C;Banshitrouye|6|C;Grelaçon|6|C;Séracrawl|6|R;Sonistrelle|6|C;Bruyverne|6|R;Xerneas|6|L;Yveltal|6|L;Zygarde|6|L;Diancie|6|L;Hoopa|6|L;Volcanion|6|L;Brindibou|7|C;Efflèche|7|C;Archéduc|7|R;Flamiaou|7|C;Matoufeu|7|C;Félinferno|7|R;Otaquin|7|C;Otarlette|7|C;Oratoria|7|R;Picassaut|7|C;Piclairon|7|C;Bazoucan|7|C;Manglouton|7|C;Argouste|7|C;Larvibule|7|C;Chrysapile|7|C;Lucanon|7|R;Crabagarre|7|C;Crabominable|7|C;Plumeline|7|C;Bombydou|7|C;Rubombelle|7|C;Rocabot|7|C;Lougaroc|7|C;Froussardine|7|C;Vorastérie|7|C;Prédastérie|7|R;Tiboudet|7|C;Bourrinos|7|R;Araqua|7|C;Tarenbulle|7|C;Mimantis|7|C;Floramantis|7|C;Spododo|7|C;Lampignon|7|C;Tritox|7|C;Malamandre|7|C;Nounourson|7|C;Chelours|7|R;Croquine|7|C;Candine|7|C;Sucreine|7|R;Guérilande|7|C;Gouroutan|7|C;Quartermac|7|C;Sovkipou|7|C;Sarmuraï|7|R;Bacabouh|7|C;Trépassable|7|C;Concombaffe|7|C;Type:0|7|L;Silvallié|7|L;Météno|7|C;Dodoala|7|C;Boumata|7|C;Togedemaru|7|C;Mimiqui|7|C;Denticrisse|7|C;Draïeul|7|C;Sinistrail|7|R;Bébécaille|7|C;Écaïd|7|C;Ékaïser|7|R;Tokorico|7|L;Tokopiyon|7|L;Tokotoro|7|L;Tokopisco|7|L;Cosmog|7|L;Cosmovum|7|L;Solgaleo|7|L;Lunala|7|L;Zéroïd|7|R;Mouscoto|7|R;Cancrelove|7|R;Câblifère|7|R;Bamboiselle|7|R;Katagami|7|R;Engloutyran|7|R;Necrozma|7|L;Magearna|7|L;Marshadow|7|L;Vémini|7|C;Mandrillon|7|R;Ama-Ama|7|R;Pierroteknik|7|R;Zeraora|7|L;Meltan|7|L;Melmetal|7|L;Ouistempo|8|C;Badabouin|8|C;Gorythmic|8|R;Flambino|8|C;Lapyro|8|C;Pyrobut|8|R;Larméléon|8|C;Arrozard|8|C;Lézargus|8|R;Rongourmand|8|C;Rongrigou|8|C;Minisange|8|C;Bleuseille|8|C;Corvaillus|8|C;Larvadar|8|C;Coléodôme|8|C;Astronelle|8|R;Goupilou|8|C;Roublenard|8|C;Tournicoton|8|C;Blancoton|8|C;Moumouton|8|C;Moumouflon|8|C;Khélocrok|8|C;Torgamord|8|C;Voltoutou|8|C;Fulgudog|8|C;Charbi|8|C;Wagomine|8|C;Monthracite|8|R;Verpom|8|C;Pomdrapi|8|C;Dratatin|8|C;Dunaja|8|C;Dunaconda|8|R;Nigosier|8|C;Embrochet|8|C;Hastacuda|8|C;Toxizap|8|C;Salarsen|8|C;Grillepattes|8|C;Scolocendre|8|R;Poulpaf|8|C;Krakos|8|C;Théffroi|8|C;Polthégeist|8|R;Bibichut|8|C;Chapotus|8|C;Sorcilence|8|R;Grimalin|8|C;Fourbelin|8|C;Angoliath|8|R;Ixon|8|R;Berserkatt|8|C;Corayôme|8|R;Palarticho|8|R;M. Glaquette|8|R;Tutétékri|8|C;Crèmy|8|C;Charmilly|8|C;Hexadron|8|C;Wattapik|8|C;Frissonille|8|C;Beldeneige|8|C;Dolman|8|C;Bekaglaçon|8|C;Wimessir|8|C;Morpeko|8|C;Charibari|8|C;Pachyradjah|8|C;Galvagon|8|R;Galvagla|8|R;Hydragon|8|R;Hydragla|8|R;Duralugon|8|R;Fantyrm|8|C;Dispareptil|8|C;Lanssorien|8|R;Zacian|8|L;Zamazenta|8|L;Éthernatos|8|L;Wushours|8|L;Shifours|8|L;Zarude|8|L;Regieleki|8|L;Regidrago|8|L;Blizzeval|8|L;Spectreval|8|L;Sylveroy|8|L;Cerbyllin|8|R;Hachécateur|8|C;Ursaking|8|R;Paragruel|8|R;Farfurex|8|R;Qwilpik|8|R;Amovénus|8|L;Poussacha|9|C;Matourgeon|9|C;Miascarade|9|R;Chochodile|9|C;Crocogril|9|C;Flâmigator|9|R;Coiffeton|9|C;Canarbello|9|C;Palmaval|9|R;Gourmelet|9|C;Fragroin|9|C;Tissenboule|9|C;Filentrappe|9|C;Lilliterelle|9|C;Gambex|9|C;Pohm|9|C;Pohmotte|9|C;Pohmarmotte|9|C;Compagnol|9|C;Famignol|9|C;Pâtachiot|9|C;Briochien|9|C;Olivini|9|C;Olivado|9|C;Arboliva|9|C;Tapatoès|9|C;Selutin|9|C;Amassel|9|C;Gigansel|9|C;Charbambin|9|C;Carmadura|9|R;Malvalame|9|R;Têtampoule|9|C;Ampibidou|9|C;Zapétrel|9|C;Fulgulairo|9|C;Grondogue|9|C;Dogrino|9|C;Gribouraigne|9|C;Tag-Tag|9|C;Virovent|9|C;Virevorreur|9|C;Terracool|9|C;Terracruel|9|C;Craparoi|9|C;Pimito|9|C;Scovilain|9|C;Léboulérou|9|C;Bérasca|9|C;Flotillon|9|C;Cléopsytra|9|C;Forgerette|9|C;Forgella|9|C;Forgelina|9|C;Taupikeau|9|C;Triopikeau|9|C;Lestombaile|9|C;Dofin|9|C;Superdofin|9|C;Vrombi|9|C;Vrombotor|9|C;Motorizard|9|C;Ferdeter|9|C;Germéclat|9|C;Floréclat|9|R;Toutombe|9|C;Tomberro|9|C;Flamenroule|9|C;Piétacé|9|C;Balbalèze|9|C;Délestin|9|C;Oyacata|9|R;Nigirigon|9|C;Courrousinge|9|R;Terraiste|9|C;Farigiraf|9|C;Deusolourdo|9|C;Scalpereur|9|R;Fort-Ivoire|9|R;Hurle-Queue|9|R;Fongus-Furie|9|R;Flotte-Mèche|9|R;Rampe-Ailes|9|R;Pelage-Sablé|9|R;Roue-de-Fer|9|R;Hotte-de-Fer|9|R;Paume-de-Fer|9|R;Têtes-de-Fer|9|R;Mite-de-Fer|9|R;Épine-de-Fer|9|R;Frigodo|9|C;Cryodo|9|C;Glaivodo|9|R;Mordudor|9|C;Gromago|9|R;Chongjian|9|L;Baojian|9|L;Dinglu|9|L;Yuyu|9|L;Rugit-Lune|9|R;Garde-de-Fer|9|R;Koraidon|9|L;Miraidon|9|L;Serpente-Eau|9|R;Vert-de-Fer|9|R;Pomdramour|9|C;Poltchageist|9|C;Théffroyable|9|C;Félicanis|9|L;Fortusimia|9|L;Favianos|9|L;Ogerpon|9|L;Pondralugon|9|R;Pomdorochi|9|R;Feu-Perçant|9|R;Ire-Foudre|9|R;Roc-de-Fer|9|R;Chef-de-Fer|9|R;Terapagos|9|L;Pêchaminus|9|L';
+const PK=RAW.split(';').map((s,i)=>{const p=s.split('|');return{id:i+1,n:p[0],g:+p[1],r:p[2]}});
+const BYGEN={};PK.forEach(p=>(BYGEN[p.g]=BYGEN[p.g]||[]).push(p));
+const inGen=g=>BYGEN[g]||[];
+const ART=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+const SPR=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+const RAR={C:{nom:'Commun',cost:5,dust:1},R:{nom:'Rare',cost:10,dust:2},L:{nom:'Légendaire',cost:30,dust:5}};
+const ORD={C:0,R:1,L:2};
+const COLORS=['#ff5964','#2f80ed','#2fbf71','#8b5cf6','#ff9f1c','#00b8a9'];
+const BRAVO=['Bravo !','Super !','Génial !','Exact !','Trop fort !','Parfait !'];
+const MAXL=10;
+
+const app=document.getElementById('app');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const num=id=>'#'+String(id).padStart(3,'0');
+const on=(sel,fn)=>{const e=document.querySelector(sel);if(e)e.onclick=fn};
+const plural=(n,w)=>`${n} ${w}${n>1?'s':''}`;
+
+/* ---------- Sauvegarde ---------- */
+const KEY='chasse-calculs-v1';
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.profiles))S={profiles:[],sound:true};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+let P=null,G=null,CV={gen:1,f:'all'},PV=0;
+const fix=p=>{p.owned=p.owned||{};p.packs=p.packs||[];p.stats=p.stats||{};p.dust=p.dust||0;p.gen=p.gen||1;p.level=p.level||1;p.up=p.up||0;p.mode=p.mode||'auto';p.sets=p.sets||0;p.last=p.last||[];return p};
+S.profiles.forEach(fix);
+const cnt=p=>Object.keys(p.owned).length;
+const addLast=id=>{P.last=(P.last||[]).filter(x=>x!==id);P.last.unshift(id);P.last=P.last.slice(0,8)};
+
+/* ---------- Sons et voix ---------- */
+let AC=null;
+const ac=()=>(AC=AC||new(window.AudioContext||window.webkitAudioContext)());
+function tone(fs,dur=.12,type='sine',vol=.18,gap=.09){if(!S.sound)return;try{const c=ac(),t0=c.currentTime;fs.forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=t0+i*gap;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.02)})}catch(e){}}
+function noise(dur=.4){if(!S.sound)return;try{const c=ac(),b=c.createBuffer(1,Math.floor(c.sampleRate*dur),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=c.createBufferSource(),g=c.createGain();g.gain.value=.25;s.buffer=b;s.connect(g).connect(c.destination);s.start()}catch(e){}}
+const SFX={ok:()=>tone([660,880],.15,'triangle'),ko:()=>tone([300,220],.2,'sine',.15,.12),tap:()=>tone([440],.05,'square',.05),rip:()=>noise(.45),flip:()=>tone([520],.08,'triangle',.12),
+ rare:()=>tone([523,659,784,1047],.18,'triangle',.16,.08),leg:()=>tone([523,659,784,1047,1319,1568],.3,'triangle',.18,.1),win:()=>tone([523,659,784,1047],.25,'triangle',.16,.12),dust:()=>tone([1200,1500],.08,'sine',.1,.05)};
+function speak(t){try{if(!S.sound||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.9;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const sayExpr=s=>s.replace(/\+/g,' plus ').replace(/−/g,' moins ').replace(/×/g,' fois ').replace(/÷/g,' divisé par ').replace(/=/g,' égale ').replace(/\?/g,' combien ');
+
+/* ---------- Icônes ---------- */
+const sv=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={back:sv('<path d="M15 5l-7 7 7 7"/>'),close:sv('<path d="M6 6l12 12M18 6L6 18"/>'),
+ gear:sv('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+ sound:sv('<path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"/>'),
+ play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>',
+ grid:sv('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),
+ dust:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" fill="currentColor"/></svg>',
+ plus:sv('<path d="M12 5v14M5 12h14"/>'),lock:sv('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>'),
+ star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor"/></svg>',
+ bksp:sv('<path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/>')};
+const EMBG='<circle cx="50" cy="50" r="44" fill="#ffd23f" stroke="#fff" stroke-width="6"/><path d="M50 13l9.5 24.5 26 2-20 16.5 7 25.5L50 67 27.5 81.5l7-25.5-20-16.5 26-2z" fill="#ff5964"/><text x="50" y="63" text-anchor="middle" font-size="27" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">+×</text>';
+const EMB=`<svg class="emb" viewBox="0 0 100 100" aria-hidden="true">${EMBG}</svg>`;
+function packSVG(n,cls=''){const W=200,H=300,T=46;let top='M0 10';for(let x=0;x<W;x+=10)top+=` L${x+5} 0 L${x+10} 10`;top+=` L${W} ${T} L0 ${T}Z`;
+ let body=`M0 ${T} L${W} ${T} L${W} ${H-10}`;for(let x=W;x>0;x-=10)body+=` L${x-5} ${H} L${x-10} ${H-10}`;body+='Z';
+ return `<svg class="${cls}" viewBox="-6 -6 212 312" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5964"/><stop offset=".5" stop-color="#ffb02e"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient><linearGradient id="ps" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="pcl"><path d="${body}"/></clipPath></defs>
+ <g><path d="${body}" fill="url(#pg)"/><g clip-path="url(#pcl)"><rect class="sheen" x="-90" y="0" width="70" height="${H}" fill="url(#ps)" transform="skewX(-12)"/></g>
+ <g transform="translate(40 70) scale(1.2)">${EMBG}</g><text x="100" y="246" text-anchor="middle" font-size="36" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">BOOSTER</text><text x="100" y="276" text-anchor="middle" font-size="19" font-weight="700" fill="#fff" opacity=".92" font-family="Baloo 2,sans-serif">${n} cartes</text></g>
+ <g class="ptop"><path d="${top}" fill="url(#pg)"/><path d="${top}" fill="#1d2a4d" opacity=".14"/></g><line class="tline" x1="2" y1="${T}" x2="${W-2}" y2="${T}" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6"/></svg>`}
+
+/* ---------- Exercices ---------- */
+const BOX='<b class="qbox">?</b>';
+const E=(s,a,alt=[],pre='')=>({txt:pre+esc(s).replace('?',BOX),say:(pre?pre.replace(/<[^>]+>/g,' ')+' ':'')+sayExpr(s),a,alt});
+const W=(s,a,alt=[])=>({txt:esc(s),say:s,a,alt,word:true});
+const M=(a,b)=>{const[x,y]=Math.random()<.5?[a,b]:[b,a];return E(`${x} × ${y} = ?`,a*b,[a*(b+1),a*(b-1),(a+1)*b,(a-1)*b,a+b])};
+const ownName=()=>{const k=Object.keys(P.owned);return k.length?PK[+pick(k)-1].n:'Pikachu'};
+const SK=[
+ {id:'add10',nom:"Additions jusqu'à 10",lvl:1,f(){const a=R(1,9),b=R(1,10-a);return E(`${a} + ${b} = ?`,a+b,[a+b+1,a+b-1,Math.abs(a-b)])}},
+ {id:'sub10',nom:"Soustractions jusqu'à 10",lvl:1,f(){const a=R(2,10),b=R(1,a-1);return E(`${a} − ${b} = ?`,a-b,[a+b,a-b+1,a-b-1])}},
+ {id:'comp10',nom:'Compléments à 10',lvl:2,f(){const a=R(1,9);return E(`${a} + ? = 10`,10-a,[10+a,11-a,9-a])}},
+ {id:'add20s',nom:"Additions jusqu'à 20 sans retenue",lvl:2,f(){const u=R(1,7),b=R(1,9-u),a=10+u;return E(`${a} + ${b} = ?`,a+b,[a+b+10,a+b-1,a+b+1])}},
+ {id:'suite',nom:'Suites de nombres',lvl:2,f(L){const st=pick(L<4?[1,2]:L<6?[2,5,10]:[2,3,4,5,10]);const s=R(0,L<4?10:30);let q=[s,s+st,s+2*st,s+3*st];if(L>=5&&Math.random()<.3)q.reverse();
+  return{txt:`${q.slice(0,3).join(', ')}, ${BOX}`,say:`${q.slice(0,3).join(', ')}, et après ?`,a:q[3],alt:[q[3]+1,q[3]-1,q[2]+1,q[3]+st]}}},
+ {id:'add20',nom:'Additions avec passage de la dizaine',lvl:3,f(){let a,b;do{a=R(2,9);b=R(2,9)}while(a+b<=10);return E(`${a} + ${b} = ?`,a+b,[a+b-1,a+b+1,a+b-10])}},
+ {id:'sub20',nom:"Soustractions jusqu'à 20",lvl:3,f(){const a=R(11,18),b=R(2,9);return E(`${a} − ${b} = ?`,a-b,[a-b+1,a-b-1,a-b+10])}},
+ {id:'double',nom:'Doubles',lvl:3,f(L){const a=L<6?R(2,10):pick([R(6,20),25,30,50]);return E(`${a} = ?`,2*a,[2*a+1,2*a-1,a+2,2*a+2],'<span class="qs">Le double de</span>')}},
+ {id:'moitie',nom:'Moitiés',lvl:3,f(L){const a=L<6?2*R(2,10):pick([2*R(6,20),50,60,100]);return E(`${a} = ?`,a/2,[a/2+1,a/2-1,a*2,a-2],'<span class="qs">La moitié de</span>')}},
+ {id:'diz',nom:'Calculs avec les dizaines',lvl:4,f(){const t=R(0,3);
+  if(t===0){const a=R(1,8),b=R(1,9-a);return E(`${a*10} + ${b*10} = ?`,(a+b)*10,[(a+b)*10+10,(a+b)*10-10,a+b])}
+  if(t===1){const a=R(2,9),b=R(1,a-1);return E(`${a*10} − ${b*10} = ?`,(a-b)*10,[(a-b)*10+10,(a-b)*10-10,a-b])}
+  const d=R(1,9)*10,u=R(1,9);if(t===2)return E(`${d} + ${u} = ?`,d+u,[d+u+10,d+u-10,d+u+1]);return E(`${d+u} − ${u} = ?`,d,[d+10,d-10,d+u])}},
+ {id:'t2510',nom:'Tables de 2, 5 et 10',lvl:4,f(){return M(pick([2,5,10]),R(1,10))}},
+ {id:'cmp',nom:'Comparer des nombres',lvl:4,kind:'cmp',f(L){let l,r,lv,rv;
+  if(L<6||Math.random()<.4){lv=R(0,60);rv=Math.random()<.15?lv:R(0,60);l=String(lv);r=String(rv)}
+  else{const a=R(2,9),b=R(2,9),mul=L>=7&&Math.random()<.5;lv=mul?a*b:a+b;l=mul?`${a} × ${b}`:`${a} + ${b}`;rv=lv+pick([-2,-1,0,1,2]);r=String(rv)}
+  return{txt:`${esc(l)} ${BOX} ${esc(r)}`,say:`Compare ${sayExpr(l)} et ${r}`,a:lv<rv?'<':lv>rv?'>':'='}}},
+ {id:'add2d1',nom:'Additions et soustractions à 2 chiffres',lvl:5,f(){
+  if(Math.random()<.5){const a=R(1,8)*10+R(3,9),b=R(10-a%10,9);return E(`${a} + ${b} = ?`,a+b,[a+b-10,a+b+10,a+b-1])}
+  const d=R(2,9),u=R(0,5),a=d*10+u,b=R(u+1,9);return E(`${a} − ${b} = ?`,a-b,[a-b+10,a-b-10,a-b+1])}},
+ {id:'t34',nom:'Tables de 3 et 4',lvl:5,f(){return M(pick([3,4]),R(1,10))}},
+ {id:'miss',nom:'Nombre manquant',lvl:5,f(L){const top=L<7?20:50;
+  if(Math.random()<.5){const c=R(8,top),b=R(2,Math.min(9,c-2)),a=c-b;return E(`? + ${b} = ${c}`,a,[c+b,a+1,a-1])}
+  const a=R(8,top),c=R(1,a-2),b=a-c;return E(`${a} − ? = ${c}`,b,[a+c,b+1,b-1])}},
+ {id:'pb',nom:'Petits problèmes',lvl:5,f(L){const nm=ownName();
+  if(L>=7&&Math.random()<.5){if(Math.random()<.5){const n=R(2,5),k=R(2,5);return W(`${n} Pokémon ont chacun ${k} baies. Combien de baies en tout ?`,n*k,[n+k,n*k+k,n*k-k])}
+   const k=R(2,9);return W(`${nm} partage ${2*k} baies en deux parts égales avec un ami. Combien de baies chacun ?`,k,[2*k,k+2,k-1])}
+  const s=R(0,2);
+  if(s===0){const a=R(3,12),b=R(2,8);return W(`${nm} a ${a} baies. Il en trouve ${b} autres. Combien de baies a-t-il maintenant ?`,a+b,[a-b,a+b+1,a+b-1])}
+  if(s===1){const a=R(8,20),b=R(2,a-3);return W(`${nm} a ${a} baies. Il en mange ${b}. Combien lui en reste-t-il ?`,a-b,[a+b,a-b+1,a-b-1])}
+  const a=R(6,15),b=R(2,a-2);return W(`Il y a ${a} Pokémon dans l'herbe. ${b} partent en courant. Combien en reste-t-il ?`,a-b,[a+b,a-b+1,a-b-1])}},
+ {id:'add2d2d',nom:'Additions de deux nombres à 2 chiffres',lvl:6,f(L){let a,b;do{a=R(11,79);b=R(11,99-a)}while(L<7&&a%10+b%10>9);return E(`${a} + ${b} = ?`,a+b,[a+b+10,a+b-10,a+b+1])}},
+ {id:'div2',nom:'Divisions par 2',lvl:6,f(){const k=R(1,10);return E(`${2*k} ÷ 2 = ?`,k,[k+1,k-1,2*k+2,k+2])}},
+ {id:'t67',nom:'Tables de 6 et 7',lvl:7,f(){return M(pick([6,7]),R(1,10))}},
+ {id:'div3',nom:'Divisions par 3',lvl:7,f(){const k=R(1,10);return E(`${3*k} ÷ 3 = ?`,k,[k+1,k-1,k+3,3*k-3])}},
+ {id:'sub2d',nom:'Soustractions de deux nombres à 2 chiffres',lvl:7,f(L){let a,b;do{a=R(30,99);b=R(11,a-10)}while(L<8&&a%10<b%10);return E(`${a} − ${b} = ?`,a-b,[a-b+10,a-b-10,a-b+1])}},
+ {id:'t89',nom:'Tables de 8 et 9',lvl:8,f(){return M(pick([8,9]),R(1,10))}},
+ {id:'tmiss',nom:'Multiplications à trou',lvl:8,f(){const a=R(2,9),b=R(2,10);return E(`${a} × ? = ${a*b}`,b,[b+1,b-1,a*b-a,a])}},
+ {id:'tall',nom:'Toutes les tables mélangées',lvl:9,f(){return M(R(2,10),R(2,10))}},
+ {id:'div23',nom:'Divisions par 2 et par 3 plus grandes',lvl:9,f(){const d=pick([2,3]),k=R(4,15);return E(`${d*k} ÷ ${d} = ?`,k,[k+1,k-1,k+d,d*k-d])}}
+];
+const lvlNew=L=>{const s=SK.filter(s=>s.lvl===L).map(s=>s.nom.toLowerCase());return s.length?s.join(', '):'tout mélangé, avec des calculs plus durs'};
+function wpick(arr,w){const ws=arr.map(w),t=ws.reduce((a,b)=>a+b,0);let x=Math.random()*t;for(let i=0;i<arr.length;i++){x-=ws[i];if(x<=0)return arr[i]}return arr[arr.length-1]}
+function modeFor(q){if(q.kind==='cmp')return'qcm';if(P.mode==='qcm')return'qcm';if(P.mode==='saisie')return'saisie';
+ if(P.level<=3)return'qcm';if(P.level<=6)return Math.random()<.5?'qcm':'saisie';return'saisie'}
+function makeSet(){const L=P.level,cand=SK.filter(s=>s.lvl<=L);
+ const w=s=>{let x=L>=9?1:s.lvl===L?4:s.lvl===L-1?2.5:s.lvl>=L-3?1.2:.5;const st=P.stats[s.id];if(s.id==='pb')x*=1.8;if(st&&st[1]>=5&&st[0]/st[1]<.7)x*=1.6;return x};
+ const out=[],seen=new Set();let guard=0;
+ while(out.length<10&&guard++<400){const s=wpick(cand,w);if(out.length&&out[out.length-1].sk===s.id&&cand.length>2&&Math.random()<.75)continue;
+  const q=s.f(L);if(seen.has(q.txt))continue;seen.add(q.txt);q.sk=s.id;q.kind=s.kind||'num';q.mode=modeFor(q);out.push(q)}
+ return out}
+function choices(q){const a=q.a,s=new Set([a]);const pool=shuffle([...(q.alt||[]),a+1,a-1,a+2,a-2,a+10,a-10,a+3]).filter(x=>Number.isInteger(x)&&x>=0&&x!==a);
+ for(const x of pool){if(s.size>=4)break;s.add(x)}let k=4;while(s.size<4)s.add(a+k++);return shuffle([...s])}
+
+/* ---------- Cartes ---------- */
+function cardHTML(p,o={}){return `<button class="card r-${p.r} ${o.flip?'flip':''} ${o.hint?'hint-'+p.r:''}" ${o.i!=null?`data-i="${o.i}"`:''} ${o.id?`data-id="${p.id}"`:''} style="--d:${o.d||0}ms" aria-label="${o.flip&&!o.sil?esc(p.n):'Carte'}">
+ <span class="cin"><span class="cback">${EMB}</span><span class="cface"><span class="ch"><b>${o.sil?'?':esc(p.n)}</b><i>${num(p.id)}</i></span><span class="cart"><img ${o.sil?'class="sil"':''} crossorigin="anonymous" src="${ART(p.id)}" alt=""></span><span class="cr">${RAR[p.r].nom}</span></span></span><span class="badge"></span></button>`}
+function avatar(p,cls=''){return p.fav?`<span class="av ${cls}" style="--pc:${p.color}"><img crossorigin="anonymous" src="${ART(p.fav)}" alt=""></span>`:`<span class="av ${cls}" style="--pc:${p.color}">${esc((p.name||'?')[0].toUpperCase())}</span>`}
+function preload(ids){ids.forEach(id=>{const im=new Image();im.crossOrigin='anonymous';im.src=ART(id)})}
+document.addEventListener('error',e=>{if(e.target&&e.target.tagName==='IMG')e.target.classList.add('err')},true);
+
+/* ---------- Effets ---------- */
+function confetti(n=90){const b=document.createElement('div');b.className='conf';for(let i=0;i<n;i++){const s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=pick(['#ffd23f','#ff5964','#46a6ff','#2fbf71','#8b5cf6','#fff']);s.style.animationDelay=Math.random()*.5+'s';s.style.animationDuration=1.6+Math.random()*1.5+'s';s.style.setProperty('--x',(Math.random()*2-1)*18+'vw');b.appendChild(s)}document.body.appendChild(b);setTimeout(()=>b.remove(),3800)}
+function flash(){const f=document.createElement('div');f.className='flash';document.body.appendChild(f);setTimeout(()=>f.remove(),800)}
+function modal(html,cls=''){closeModal();const m=document.createElement('div');m.className='mod '+cls;m.innerHTML=`<div class="mbox">${html}</div>`;document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m&&!m.dataset.sticky)closeModal()});return m}
+function closeModal(){document.querySelectorAll('.mod').forEach(m=>m.remove())}
+function confirmBox(title,text,okLabel,fn,danger=true){modal(`<h3>${title}</h3><p>${text}</p><div class="mrow"><button class="btn" id="mno">Annuler</button><button class="btn ${danger?'r':'y'}" id="myes">${okLabel}</button></div>`);on('#mno',closeModal);on('#myes',()=>{closeModal();fn()})}
+function genModal(list){const g=list[list.length-1];confetti(140);SFX.leg();const m=modal(`<h3>Génération ${g-1} complète !</h3><p>Bravo, tu as tous les Pokémon de la génération ${g-1}.<br>Les boosters contiennent maintenant les Pokémon de la <b>génération ${g}</b>.</p><button class="btn y big" id="mok">Génial !</button>`);on('#mok',closeModal)}
+
+/* ---------- Écran : joueurs ---------- */
+function scrProfiles(){P=null;G=null;
+ app.innerHTML=`<div class="scr"><header class="top"><h1 class="logo">Chasse aux calculs</h1><button class="ibtn" id="parent">${IC.gear}<span>Parents</span></button></header>
+ <p class="sub">${S.profiles.length?'Qui joue ?':'Bienvenue ! Crée le premier joueur.'}</p>
+ <div class="plist">${S.profiles.map((p,i)=>`<button class="ptile" data-i="${i}">${avatar(p)}<b>${esc(p.name)}</b><small>Niveau ${p.level} · ${plural(cnt(p),'Pokémon').replace('Pokémons','Pokémon')}</small></button>`).join('')}
+ <button class="ptile add" id="add">${IC.plus}<b>Nouveau joueur</b></button></div></div>`;
+ app.querySelectorAll('.ptile[data-i]').forEach(b=>b.onclick=()=>enter(+b.dataset.i));
+ on('#add',newProfile);on('#parent',parentGate)}
+function enter(i){P=fix(S.profiles[i]);CV={gen:P.gen,f:'all'};if(!cnt(P))scrStarter();else scrHome()}
+function newProfile(){let col=COLORS[S.profiles.length%COLORS.length],lvl=3;
+ modal(`<h3>Nouveau joueur</h3><input id="nm" maxlength="14" placeholder="Prénom" autocomplete="off" aria-label="Prénom">
+ <div class="sw">${COLORS.map(c=>`<button class="swc ${c===col?'on':''}" data-c="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}</div>
+ <div class="prow"><span>Niveau de départ</span><div class="step"><button class="btn sm" id="lm" aria-label="Moins">−</button><b id="lv">${lvl}</b><button class="btn sm" id="lp" aria-label="Plus">+</button></div><small id="ld"></small></div>
+ <div class="mrow"><button class="btn" id="mno">Annuler</button><button class="btn y" id="mok">Créer</button></div>`);
+ const upd=()=>{$('#lv').textContent=lvl;$('#ld').textContent=`Ce niveau ajoute : ${lvlNew(lvl)}. Le jeu monte ensuite tout seul.`};upd();
+ document.querySelectorAll('.swc').forEach(b=>b.onclick=()=>{col=b.dataset.c;document.querySelectorAll('.swc').forEach(x=>x.classList.toggle('on',x===b))});
+ on('#lm',()=>{if(lvl>1){lvl--;upd()}});on('#lp',()=>{if(lvl<MAXL){lvl++;upd()}});on('#mno',closeModal);
+ on('#mok',()=>{const name=$('#nm').value.trim();if(!name){$('#nm').focus();return}
+  const p=fix({id:Date.now(),name,color:col,level:lvl,start:lvl});S.profiles.push(p);save();closeModal();P=p;CV={gen:1,f:'all'};scrStarter()})}
+function scrStarter(){const st=[1,4,7].map(i=>PK[i-1]);
+ app.innerHTML=`<div class="scr boost"><div class="stage"><h2 class="ttl">${esc(P.name)}, choisis ton premier Pokémon !</h2><div class="row" style="--n:3">${st.map((p,i)=>cardHTML(p,{flip:true,id:1,d:i*120})).join('')}</div><p class="tip">Touche la carte de ton choix</p></div></div>`;
+ app.querySelectorAll('.card').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;P.owned[id]=1;P.fav=id;addLast(id);save();SFX.rare();confetti();scrHome()})}
+
+/* ---------- Écran : accueil ---------- */
+function scrHome(){G=null;const g=P.gen,list=inGen(g),have=list.filter(p=>P.owned[p.id]).length,np=P.packs.length;
+ app.innerHTML=`<div class="scr"><header class="top"><button class="ibtn" id="back">${IC.back}<span>Joueurs</span></button><div class="dustc">${IC.dust}<b>${P.dust}</b></div></header>
+ <div class="hgrid"><section class="hero">${avatar(P,'big')}<h2>${esc(P.name)}</h2><div class="lvl">Niveau ${P.level}</div>
+  <div class="pips" aria-label="Progression du niveau">${P.level<MAXL?[0,1].map(i=>`<span class="${i<P.up?'on':''}">${IC.star}</span>`).join(''):''}</div>
+  <p class="hint">${P.level<MAXL?'Fais 9 ou 10 bonnes réponses deux fois pour monter de niveau.':'Tu es au niveau maximum !'}</p></section>
+ <div class="tiles">${np?`<button class="tile packt" id="openp"><span class="pmini">${packSVG(P.packs[0])}</span><b>Ouvrir mon booster${np>1?` (${np})`:''}</b></button>`:''}
+  <button class="tile play" id="play">${IC.play}<b>Jouer</b><small>10 calculs. 7 bonnes réponses = 1 booster !</small></button>
+  <button class="tile col" id="col">${IC.grid}<span class="recent">${(P.last||[]).filter(id=>P.owned[id]).slice(0,5).map(id=>`<img crossorigin="anonymous" src="${SPR(id)}" alt="">`).join('')}</span><b>Ma collection</b><small>Génération ${g} : ${have} sur ${list.length}</small><span class="bar"><i style="width:${have/list.length*100}%"></i></span></button>
+  <button class="tile dust" id="dustb">${IC.dust}<b>${plural(P.dust,'poussière')}</b><small>Échange-les contre un Pokémon qui te manque.</small></button></div></div></div>`;
+ on('#back',scrProfiles);on('#play',startSet);on('#col',()=>{CV.f='all';scrCol()});on('#dustb',()=>{CV.f='miss';CV.gen=P.gen;scrCol()});on('#openp',scrBooster)}
+
+/* ---------- Écran : calculs ---------- */
+function startSet(){G={qs:makeSet(),i:0,ok:0,res:[],buf:'',lock:false};scrQ()}
+function scrQ(){const q=G.qs[G.i];G.buf='';G.lock=false;
+ let ans;
+ if(q.mode==='qcm'){ans=q.kind==='cmp'?`<div class="mcq cmp">${[['<','plus petit'],['=','égal'],['>','plus grand']].map(([v,l])=>`<button data-v="${v}"><b>${esc(v)}</b>${l}</button>`).join('')}</div>`
+  :`<div class="mcq">${choices(q).map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>`}
+ else ans=`<div class="disp" id="disp">&nbsp;</div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="Effacer">${IC.bksp}</button><button data-k="0">0</button><button data-k="ok" class="k-ok">OK</button></div>`;
+ app.innerHTML=`<div class="scr"><header class="top"><button class="ibtn" id="quit" aria-label="Arrêter">${IC.close}</button>
+ <div class="dots">${G.qs.map((_,i)=>`<i class="${i<G.res.length?(G.res[i]?'g':'b'):i===G.i?'cur':''}"></i>`).join('')}</div><button class="ibtn" id="say" aria-label="Écouter le calcul">${IC.sound}</button></header>
+ <div class="qgrid"><section class="qcard ${q.word?'word':''}" id="qc"><div class="qn">Calcul ${G.i+1} sur ${G.qs.length}</div><div class="qtxt">${q.txt}</div><div class="fb" id="fb"></div></section>
+ <section class="ans" id="ans">${ans}</section></div></div>`;
+ on('#quit',()=>confirmBox('Arrêter la série ?','Les calculs de cette série ne compteront pas.','Arrêter',scrHome));
+ on('#say',()=>speak(q.say));
+ app.querySelectorAll('.mcq button').forEach(b=>b.onclick=()=>answer(b.dataset.v,b));
+ app.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>key(b.dataset.k));
+ if(q.word)setTimeout(()=>{if(G&&G.qs[G.i]===q)speak(q.say)},350)}
+function key(k){if(!G||G.lock)return;if(k==='ok'){if(G.buf!=='')answer(G.buf);return}
+ if(k==='del')G.buf=G.buf.slice(0,-1);else if(G.buf.length<3)G.buf=(G.buf+k).replace(/^0+(?=\d)/,'');SFX.tap();$('#disp').textContent=G.buf||' '}
+function answer(v,btn){if(!G||G.lock)return;G.lock=true;const q=G.qs[G.i],good=String(v)===String(q.a);
+ const st=P.stats[q.sk]||(P.stats[q.sk]=[0,0]);st[1]++;if(good){st[0]++;G.ok++}G.res.push(good);save();
+ const qc=$('#qc'),box=qc.querySelector('.qbox'),fb=$('#fb');
+ if(box){box.textContent=q.a;box.classList.add('fill')}
+ qc.classList.add(good?'good':'bad');const dots=app.querySelectorAll('.dots i');dots[G.i].className=good?'g':'b';
+ if(good){SFX.ok();if(btn)btn.classList.add('ok');else $('#disp').classList.add('ok');fb.innerHTML=`<span class="ok">${pick(BRAVO)}</span>`;setTimeout(next,1000);return}
+ SFX.ko();fb.innerHTML=`La bonne réponse : <b>${esc(q.a)}</b>`;
+ $('#ans').innerHTML=`<div class="wrong"><p>Ta réponse</p><div class="disp no">${esc(v)}</div><button class="btn g big" id="cont">Continuer</button></div>`;on('#cont',next)}
+function next(){if(!G)return;G.i++;if(G.i>=G.qs.length)endSet();else scrQ()}
+function endSet(){const ok=G.ok,n=G.qs.length;let up=false;P.sets++;
+ if(ok>=9&&P.level<MAXL){P.up++;if(P.up>=2){P.level++;P.up=0;up=true}}else if(ok<=4){if(P.level>1)P.level--;P.up=0}
+ const win=ok>=7;if(win)P.packs.push(ok===n?4:3);save();scrResult(ok,win,up)}
+function scrResult(ok,win,up){const n=G.qs.length;
+ app.innerHTML=`<div class="scr"><div class="rbox"><div class="rl"><div class="score"><b>${ok}</b><span>/ ${n}</span></div>
+ <div class="stars">${G.res.map(r=>`<span class="${r?'on':''}">${IC.star}</span>`).join('')}</div>
+ ${up?`<div class="lvup"><b>Niveau ${P.level} !</b><br>Nouveaux calculs : ${esc(lvlNew(P.level))}</div>`:''}
+ ${win?`<h2>${ok===n?'Sans faute !':'Bravo !'}</h2><p>${ok===n?'Ton booster contient une carte bonus.':'Tu as gagné un booster.'}</p>`:`<h2>Encore un petit effort !</h2><p>Il faut 7 bonnes réponses pour gagner un booster. Tu en as eu ${ok}.</p>`}</div>
+ <div class="rr">${win?`<button class="pack idle" id="pk" aria-label="Ouvrir le booster">${packSVG(ok===n?4:3)}</button><button class="btn y big" id="open">Ouvrir le booster</button>`
+  :`<button class="btn y big" id="again">Rejouer</button><button class="btn big" id="home">Accueil</button>`}</div></div></div>`;
+ if(win){SFX.win();confetti(60)}
+ on('#open',scrBooster);on('#pk',scrBooster);on('#again',startSet);on('#home',scrHome)}
+
+/* ---------- Écran : booster ---------- */
+function drawCard(slot){const t=slot==='c'?{L:.08,R:.42}:{L:.02,R:.20},x=Math.random();const r=x<t.L?'L':x<t.L+t.R?'R':'C';
+ let pool=inGen(P.gen).filter(p=>p.r===r);if(!pool.length)pool=inGen(P.gen);
+ const fresh=pool.filter(p=>!P.owned[p.id]);if(fresh.length&&Math.random()<.45)pool=fresh;return pick(pool)}
+function checkGen(){const out=[];while(P.gen<9&&inGen(P.gen).every(p=>P.owned[p.id])){P.gen++;out.push(P.gen)}return out}
+function scrBooster(){if(!P.packs.length)return scrHome();G=null;
+ const n=P.packs.shift();const cards=['n','n','c','c'].slice(0,n).map(s=>({p:drawCard(s)})).sort((a,b)=>ORD[a.p.r]-ORD[b.p.r]);
+ let shown=P.dust;for(const c of cards){if(P.owned[c.p.id]){c.dust=RAR[c.p.r].dust;P.dust+=c.dust}else c.isNew=true;P.owned[c.p.id]=(P.owned[c.p.id]||0)+1;if(c.isNew)addLast(c.p.id)}
+ const unlocked=checkGen();save();preload(cards.map(c=>c.p.id));
+ app.innerHTML=`<div class="scr boost"><header class="top"><span></span><div class="dustc" id="dc">${IC.dust}<b>${shown}</b></div></header>
+ <div class="stage" id="stage"><button class="pack idle" id="pack" aria-label="Ouvrir le booster">${packSVG(n)}</button><p class="tip">Touche le booster 3 fois pour l'ouvrir !</p></div></div>`;
+ let taps=0;const pk=$('#pack');
+ pk.onclick=()=>{if(taps>=3)return;taps++;pk.classList.remove('idle','shake');void pk.offsetWidth;
+  if(taps<3){pk.classList.add('shake');SFX.tap();return}
+  pk.classList.add('torn');SFX.rip();setTimeout(()=>pk.classList.add('gone'),450);setTimeout(showCards,950)};
+ function showCards(){const stage=$('#stage');let left=cards.length;
+  stage.innerHTML=`<div class="row" style="--n:${n}">${cards.map((c,i)=>cardHTML(c.p,{i,hint:true,d:i*140})).join('')}</div><p class="tip" id="tip">Touche une carte pour la retourner</p><div class="after" id="after"></div>`;
+  stage.querySelectorAll('.card').forEach(b=>b.onclick=()=>{if(b.classList.contains('flip'))return;const c=cards[+b.dataset.i];b.classList.add('flip');left--;
+   if(c.p.r==='L'){SFX.leg();flash();confetti(120)}else if(c.p.r==='R')SFX.rare();else SFX.flip();
+   setTimeout(()=>{const bd=b.querySelector('.badge');if(c.isNew){bd.className='badge new show';bd.textContent='Nouveau !'}
+    else{bd.className='badge dup show';bd.innerHTML=`Déjà eu : +${c.dust} ${IC.dust}`;shown+=c.dust;const dc=$('#dc');dc.querySelector('b').textContent=shown;dc.classList.remove('bump');void dc.offsetWidth;dc.classList.add('bump');SFX.dust()}},500);
+   if(!left)setTimeout(done,900)})}
+ function done(){$('#tip').textContent=cards.some(c=>c.isNew)?'Tes nouveaux Pokémon sont dans ta collection !':'Tes doublons sont devenus de la poussière.';
+  $('#after').innerHTML=`${P.packs.length?`<button class="btn y big" id="nextp">Booster suivant (${P.packs.length})</button>`:`<button class="btn y big" id="again">Rejouer</button>`}<button class="btn big" id="col">Ma collection</button><button class="btn big" id="home">Accueil</button>`;
+  on('#nextp',scrBooster);on('#again',startSet);on('#col',()=>{CV={gen:P.gen,f:'all'};scrCol()});on('#home',scrHome);
+  if(unlocked.length)setTimeout(()=>genModal(unlocked),300)}}
+
+/* ---------- Écran : collection ---------- */
+function scrCol(){const gens=[];for(let g=1;g<=P.gen;g++)gens.push(g);if(CV.gen>P.gen)CV.gen=P.gen;const g=CV.gen;
+ const hv=x=>inGen(x).filter(p=>P.owned[p.id]).length;
+ const list=inGen(g).filter(p=>CV.f==='all'||(CV.f==='own'?P.owned[p.id]:!P.owned[p.id]));
+ const cell=p=>{const o=P.owned[p.id],cost=RAR[p.r].cost,can=!o&&P.dust>=cost;
+  return o?`<button class="cell r-${p.r}" data-id="${p.id}"><img loading="lazy" crossorigin="anonymous" src="${SPR(p.id)}" alt=""><b>${esc(p.n)}</b><i>${num(p.id)}</i>${o>1?`<em>×${o}</em>`:''}</button>`
+   :`<button class="cell miss r-${p.r} ${can?'can':''}" data-id="${p.id}" aria-label="Pokémon manquant ${num(p.id)}"><img class="sil" loading="lazy" crossorigin="anonymous" src="${SPR(p.id)}" alt=""><b>?</b><i>${num(p.id)}</i>${can?`<em class="can">${IC.dust}${cost}</em>`:''}</button>`};
+ app.innerHTML=`<div class="scr"><header class="top"><button class="ibtn" id="back">${IC.back}<span>Retour</span></button><h2 class="ttl">Ma collection</h2><div class="dustc">${IC.dust}<b>${P.dust}</b></div></header>
+ <div class="ctools"><div class="gtabs">${gens.map(x=>`<button class="chip ${x===g?'on':''}" data-g="${x}">Gén. ${x} <small>${hv(x)}/${inGen(x).length}</small></button>`).join('')}${P.gen<9?`<span class="chip lock">${IC.lock}Gén. ${P.gen+1}</span>`:''}</div>
+ <div class="filt">${[['all','Tous'],['own','Attrapés'],['miss','Manquants']].map(([k,l])=>`<button class="chip ${CV.f===k?'on':''}" data-f="${k}">${l}</button>`).join('')}</div></div>
+ <div class="grid" id="grid">${list.map(cell).join('')||`<p class="tip" style="grid-column:1/-1;color:var(--ink)">${CV.f==='miss'?'Tu les as tous !':'Pas encore de Pokémon ici.'}</p>`}</div></div>`;
+ on('#back',scrHome);
+ app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{CV.gen=+b.dataset.g;scrCol()});
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{CV.f=b.dataset.f;scrCol()});
+ app.querySelectorAll('.cell').forEach(b=>b.onclick=()=>detail(PK[+b.dataset.id-1]))}
+function detail(p){const o=P.owned[p.id],cost=RAR[p.r].cost;
+ if(o){modal(`<div class="detail r-${p.r}"><div class="row" style="--n:1">${cardHTML(p,{flip:true})}</div><div class="info"><h3>${esc(p.n)}</h3><span class="rtag">${RAR[p.r].nom}</span><p>Numéro ${p.id} · génération ${p.g}</p><p>Tu l'as eu ${o>1?o+' fois':'une fois'}.</p>
+  ${P.fav===p.id?'<p><b>C\'est ton Pokémon préféré.</b></p>':'<button class="btn y" id="fav">C\'est mon préféré</button>'}<button class="btn" id="mok">Fermer</button></div></div>`);
+  on('#fav',()=>{P.fav=p.id;save();closeModal();SFX.ok()});on('#mok',closeModal);return}
+ const can=P.dust>=cost;
+ modal(`<div class="detail r-${p.r}"><div class="row" style="--n:1">${cardHTML(p,{flip:true,sil:true})}</div><div class="info"><h3>${esc(p.n)}</h3><span class="rtag">${RAR[p.r].nom}</span><p>Tu ne l'as pas encore.</p><p>Pour l'attraper : ${cost} poussières. Tu en as ${P.dust}.</p>
+ ${can?`<button class="btn y big" id="catch">Attraper (${cost} ${IC.dust.replace('<svg','<svg style="width:1.1rem;height:1.1rem;vertical-align:-.1rem"')})</button>`:`<p><b>Il te manque ${plural(cost-P.dust,'poussière')}.</b></p>`}<button class="btn" id="mok">Fermer</button></div></div>`);
+ on('#mok',closeModal);on('#catch',()=>catchPk(p))}
+function catchPk(p){const cost=RAR[p.r].cost;if(P.dust<cost||P.owned[p.id])return;P.dust-=cost;P.owned[p.id]=1;addLast(p.id);const un=checkGen();save();preload([p.id]);
+ const m=modal(`<h3>Tu as attrapé ${esc(p.n)} !</h3><div class="row" style="--n:1;--cw:min(15rem,40vh)">${cardHTML(p)}</div><button class="btn y big" id="mok">Super !</button>`,'dark');m.dataset.sticky=1;
+ setTimeout(()=>{const c=m.querySelector('.card');c&&c.classList.add('flip');if(p.r==='L'){SFX.leg();flash();confetti(120)}else{SFX.rare();confetti(50)}},500);
+ on('#mok',()=>{closeModal();scrCol();if(un.length)genModal(un)})}
+
+/* ---------- Zone parents ---------- */
+function parentGate(){const a=R(12,19),b=R(3,9);
+ modal(`<h3>Zone parents</h3><p>Pour entrer, combien font ${a} × ${b} ?</p><input id="pg" inputmode="numeric" autocomplete="off" aria-label="Réponse"><div class="mrow"><button class="btn" id="mno">Annuler</button><button class="btn y" id="mok">Entrer</button></div>`);
+ const go=()=>{if(+$('#pg').value===a*b){closeModal();PV=0;scrParent()}else{$('#pg').value='';$('#pg').placeholder='Non, réessayez'}};
+ on('#mno',closeModal);on('#mok',go);$('#pg').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>$('#pg')&&$('#pg').focus(),50)}
+function backupCode(){try{return btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){return''}}
+function scrParent(){if(PV>=S.profiles.length)PV=0;const p=S.profiles[PV];
+ const rows=p?SK.filter(s=>p.stats[s.id]).map(s=>{const[o,t]=p.stats[s.id],pc=Math.round(o/t*100);return`<tr><td>${esc(s.nom)}</td><td class="n">${s.lvl}</td><td class="n">${t}</td><td class="n ${t>=5&&pc<70?'lo':pc>=90?'hi':''}">${pc} %</td></tr>`}).join(''):'';
+ app.innerHTML=`<div class="scr"><header class="top"><button class="ibtn" id="back">${IC.back}<span>Joueurs</span></button><h2 class="ttl">Zone parents</h2><span style="width:3rem"></span></header><div class="pscroll">
+ <section class="panel"><h3>Réglages</h3><label class="tog"><input type="checkbox" id="snd" ${S.sound?'checked':''}> Sons et lecture à voix haute</label></section>
+ ${p?`<section class="panel"><div class="gtabs">${S.profiles.map((q,i)=>`<button class="chip ${i===PV?'on':''}" data-p="${i}">${esc(q.name)}</button>`).join('')}</div>
+  <div class="prow"><span>Niveau</span><div class="step"><button class="btn sm" id="lm" aria-label="Moins">−</button><b>${p.level}</b><button class="btn sm" id="lp" aria-label="Plus">+</button></div><small>Ce niveau ajoute : ${esc(lvlNew(p.level))}. Monte après deux séries à 9 ou 10 sur 10, redescend après une série à 4 ou moins.</small></div>
+  <div class="prow"><span>Réponses</span><div class="gtabs">${[['auto','Auto'],['qcm','Toujours QCM'],['saisie','Toujours à taper']].map(([k,l])=>`<button class="chip ${p.mode===k?'on':''}" data-m="${k}">${l}</button>`).join('')}</div><small>Auto : QCM jusqu'au niveau 3, moitié-moitié jusqu'au niveau 6, puis réponses à taper. Les comparaisons restent en QCM.</small></div>
+  <div class="prow"><span>Bilan</span><p>${plural(p.sets,'série')} jouée${p.sets>1?'s':''} · ${cnt(p)} Pokémon · ${plural(p.dust,'poussière')} · ${plural(p.packs.length,'booster')} en attente</p></div>
+  ${rows?`<table class="stat"><thead><tr><th>Compétence</th><th class="n">Niveau</th><th class="n">Essais</th><th class="n">Réussite</th></tr></thead><tbody>${rows}</tbody></table><p style="font-size:.95rem;opacity:.7">En rouge : moins de 70 % de réussite. Ces calculs reviennent plus souvent dans les séries.</p>`:'<p>Pas encore de calculs joués.</p>'}
+  <div class="mrow left"><button class="btn y" id="gift">Offrir un booster</button><button class="btn" id="reset">Remettre à zéro</button><button class="btn r" id="del">Supprimer ce joueur</button></div></section>`:''}
+ <section class="panel"><h3>Sauvegarde</h3><p>Les progrès sont enregistrés sur cette tablette, dans ce navigateur. Copiez ce code de temps en temps dans une note ou un mail : il permet de tout restaurer, ici ou sur un autre appareil.</p>
+  <textarea id="exp" readonly rows="3">${backupCode()}</textarea><div class="mrow left"><button class="btn" id="copy">Copier le code</button></div>
+  <textarea id="imp" rows="3" placeholder="Collez ici un code de sauvegarde"></textarea><div class="mrow left"><button class="btn" id="restore">Restaurer</button></div></section>
+ <section class="panel"><h3>Règles du jeu</h3><p>Une série = 10 calculs. À partir de 7 bonnes réponses : un booster de 3 cartes ; 10 sur 10 : 4 cartes. La dernière carte (et la carte bonus) a plus de chances d'être rare ou légendaire. Les boosters ne contiennent que la génération en cours ; la suivante se débloque quand elle est complète.</p>
+  <p>Chances par carte : commun 78 %, rare 20 %, légendaire 2 % (dernière carte : 50 / 42 / 8 %). Les Pokémon pas encore attrapés sortent un peu plus souvent.</p>
+  <p>Un doublon devient de la poussière : 1 pour un commun, 2 pour un rare, 5 pour un légendaire. Dans la collection, un Pokémon manquant s'attrape pour 5 (commun), 10 (rare) ou 30 (légendaire) poussières.</p>
+  <p>Les images viennent de PokéAPI et s'affichent avec une connexion internet ; une fois vues, elles restent disponibles hors ligne.</p></section></div></div>`;
+ on('#back',scrProfiles);
+ $('#snd').onchange=e=>{S.sound=e.target.checked;save()};
+ app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{PV=+b.dataset.p;scrParent()});
+ if(p){app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{p.mode=b.dataset.m;save();scrParent()});
+  on('#lm',()=>{if(p.level>1){p.level--;p.up=0;save();scrParent()}});on('#lp',()=>{if(p.level<MAXL){p.level++;p.up=0;save();scrParent()}});
+  on('#gift',()=>{p.packs.push(3);save();scrParent()});
+  on('#reset',()=>confirmBox(`Remettre ${esc(p.name)} à zéro ?`,'La collection, la poussière, le niveau et les statistiques seront effacés.','Remettre à zéro',()=>{Object.assign(p,{owned:{},dust:0,packs:[],gen:1,stats:{},sets:0,up:0,fav:null,last:[],level:p.start||1});save();scrParent()}));
+  on('#del',()=>confirmBox(`Supprimer ${esc(p.name)} ?`,'Ce joueur et toute sa collection seront effacés.','Supprimer',()=>{S.profiles.splice(PV,1);PV=0;save();scrParent()}))}
+ on('#copy',async()=>{const t=$('#exp');try{await navigator.clipboard.writeText(t.value);$('#copy').textContent='Copié !'}catch(e){t.select();$('#copy').textContent='Code sélectionné'}});
+ on('#restore',()=>{const v=$('#imp').value.trim();if(!v)return;let o=null;try{o=JSON.parse(decodeURIComponent(escape(atob(v))))}catch(e){}
+  if(!o||!Array.isArray(o.profiles)){$('#imp').value='';$('#imp').placeholder='Code non reconnu, vérifiez-le';return}
+  confirmBox('Restaurer cette sauvegarde ?','Les joueurs actuels seront remplacés par ceux de la sauvegarde.','Restaurer',()=>{S=o;S.profiles.forEach(fix);save();scrParent()})})}
+
+/* ---------- Clavier physique ---------- */
+document.addEventListener('keydown',e=>{if(!G||G.lock||document.querySelector('.mod'))return;const q=G.qs[G.i];
+ if(q.mode==='saisie'){if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')}
+ else{const bs=[...app.querySelectorAll('.mcq button')],i=+e.key-1;if(bs[i])bs[i].click()}});
+
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__game={get G(){return G},get P(){return P},get S(){return S}};
+scrProfiles();
+}
+</script>
+</body>
+</html>
